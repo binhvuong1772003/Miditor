@@ -132,4 +132,53 @@ describe("newNode", () => {
     expect(isPageData(grown)).toBe(true);
     expect(validatePage(registry, grown)).toEqual([]);
   });
+
+  describe("default styles", () => {
+    const styled: Registry = {
+      Card: {
+        label: "Card",
+        canContain: false,
+        defaultProps: {},
+        fields: {},
+        defaultStyles: {
+          background: "#511419",
+          borderWidth: 2,
+          borderColor: "#c2415b",
+          borderRadius: 16,
+        },
+      },
+    };
+
+    it("starts a block with the styles of its kind", () => {
+      expect(newNode(styled, "Card", "n1", page)?.styles).toEqual({
+        background: "#511419",
+        borderWidth: 2,
+        borderColor: "#c2415b",
+        borderRadius: 16,
+      });
+    });
+
+    it("gives each block its own copy, so changing one leaves the registry and the others alone", () => {
+      const a = newNode(styled, "Card", "a", page);
+      const b = newNode(styled, "Card", "b", page);
+      expect(a?.styles).not.toBe(b?.styles);
+      expect(a?.styles).not.toBe(styled.Card?.defaultStyles);
+      if (a) (a.styles as Record<string, unknown>).background = "#000000";
+      expect(b?.styles.background).toBe("#511419");
+      expect(styled.Card?.defaultStyles?.background).toBe("#511419");
+    });
+
+    it("leaves a kind with none with no styles", () => {
+      expect(newNode(registry, "Text", "n1", page)?.styles).toEqual({});
+    });
+
+    it("makes a block that goes into a page and passes every check", () => {
+      const node = newNode(styled, "Card", "n1", page);
+      if (!node) throw new Error("no node");
+      const empty = emptyPage();
+      const grown = { ...empty, root: insertNode(empty.root, "root", node) };
+      expect(isPageData(grown)).toBe(true);
+      expect(validatePage(styled, grown)).toEqual([]);
+    });
+  });
 });

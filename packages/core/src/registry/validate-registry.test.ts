@@ -235,4 +235,27 @@ describe("validateRegistry, a custom field", () => {
       { type: "Heart", key: "pick", code: "field" },
     ]);
   });
+
+  it("accepts default styles a page could store, and reports ones it could not", () => {
+    expect(
+      validateRegistry(
+        with_({
+          defaultStyles: { background: "#511419", borderWidth: 2, borderRadius: 16, opacity: 80 },
+        }),
+      ),
+    ).toEqual([]);
+    for (const bad of [
+      { background: "red" },
+      { borderWidth: -1 },
+      { nope: 1 },
+      { minHeight: 600 },
+      { phoneMinHeight: 600 },
+      "x",
+      null,
+    ]) {
+      expect(validateRegistry(with_({ defaultStyles: bad }))).toEqual([
+        { type: "Heart", code: "styles" },
+      ]);
+    }
+  });
 });

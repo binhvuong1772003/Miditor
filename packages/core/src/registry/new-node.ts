@@ -38,5 +38,7 @@ export function newNode(
     ...newBlock(id, container, size, def.lockRatio === true),
     type,
     props: { ...propsWithDefaults(def, overrides.props ?? {}) },
+    // A copy: the registry keeps its own object, and a block's styles are its own once it is on the page.
+    ...(def.defaultStyles ? { styles: { ...def.defaultStyles } } : {}),
   };
 }

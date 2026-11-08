@@ -1,3 +1,4 @@
+import { isNodeStyles } from "../tree/page";
 import type { JsonValue } from "../tree/types";
 import { MAX_FIELD_DEPTH, MAX_ITEMS, type Registry } from "./types";
 import { validateProps } from "./validate-props";
@@ -8,11 +9,12 @@ import { validateProps } from "./validate-props";
  * `canContain`, `flag`: a value that is not a boolean. `size`: not a positive width and height.
  * `default`: a default prop that `validateProps` refuses. `field`: a field that can never accept a value.
  * `meta`: a `category`, `icon`, `keywords`, `description` or `inlineText` (the `key`) that is not what the library can use.
+ * `styles`: `defaultStyles` that a page could not store, or that holds a root-only style.
  */
 export interface RegistryIssue {
   type: string;
   key?: string;
-  code: "name" | "label" | "canContain" | "flag" | "size" | "default" | "field" | "meta";
+  code: "name" | "label" | "canContain" | "flag" | "size" | "default" | "field" | "meta" | "styles";
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -120,6 +122,16 @@ export function validateRegistry(registry: Registry): RegistryIssue[] {
     if (typeof def.canContain !== "boolean") add("canContain");
     for (const flag of ["hidden", "lockRatio"] as const) {
       if (def[flag] !== undefined && typeof def[flag] !== "boolean") add("flag", flag);
+    }
+    if (
+      def.defaultStyles !== undefined &&
+      !(
+        isNodeStyles(def.defaultStyles) &&
+        !Object.hasOwn(def.defaultStyles, "minHeight") &&
+        !Object.hasOwn(def.defaultStyles, "phoneMinHeight")
+      )
+    ) {
+      add("styles");
     }
     if (
       def.size !== undefined &&

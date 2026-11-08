@@ -151,7 +151,7 @@ export {
   removeNode,
   updateNode,
 } from "./tree/nodes";
-export { emptyPage, isPageData, SCHEMA_VERSION } from "./tree/page";
+export { emptyPage, isNodeStyles, isPageData, SCHEMA_VERSION } from "./tree/page";
 export {
   COMPACT_HEIGHT,
   COMPACT_WIDTH,

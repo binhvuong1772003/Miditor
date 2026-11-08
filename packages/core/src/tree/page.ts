@@ -7,7 +7,7 @@ import { isPageHeight } from "../styles/page-height";
 import { isPageMeta } from "../styles/page-meta";
 import { isPixelLength } from "../styles/pixel-length";
 import { isColorValue, isTheme } from "../styles/theme";
-import type { PageData, TreeNode } from "./types";
+import type { NodeStyles, PageData, TreeNode } from "./types";
 
 /** The version of the saved shape. A page with another number is not read as this one. */
 export const SCHEMA_VERSION = 1;
@@ -111,7 +111,8 @@ const STYLE_CHECKS: Record<string, (value: unknown) => boolean> = {
   shadow: isShadow,
 };
 
-function isStyles(value: unknown): boolean {
+/** Whether `value` is a set of node styles every value of which a page may store (see `NodeStyles`). */
+export function isNodeStyles(value: unknown): value is NodeStyles {
   return (
     isPlainObject(value) &&
     Object.entries(value).every(
@@ -187,7 +188,7 @@ function isNode(value: unknown, depth: number, seen: Set<string>): value is Tree
     isJsonValue(props, 0) &&
     (!("phoneProps" in value) ||
       (isPlainObject(value.phoneProps) && isJsonValue(value.phoneProps, 0))) &&
-    isStyles(styles) &&
+    isNodeStyles(styles) &&
     hasValidPlacement(value) &&
     Array.isArray(children) &&
     children.every((child) => isNode(child, depth + 1, seen))

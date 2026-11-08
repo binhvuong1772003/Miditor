@@ -1,4 +1,4 @@
-import type { JsonValue } from "../tree/types";
+import type { JsonValue, NodeStyles } from "../tree/types";
 
 /**
  * A prop a person can edit, and the rules its value must follow. The registry stays plain data, so
@@ -106,6 +106,14 @@ export interface ComponentDef {
   label: string;
   /** The props of a new block of this kind. Each one must pass `validateProps`. */
   defaultProps: Record<string, JsonValue>;
+  /**
+   * The styles a new block of this kind starts with (a fill, a border, rounded corners), so a kind that is
+   * a ready-made design arrives looking right and the person changes it in the same Fill, Border and Effects
+   * sections every block has. Each value must be one a page may store (see `isNodeStyles`); the root-only
+   * `minHeight` and `phoneMinHeight` have no place on a block. A block made before this existed has none of
+   * them, as its styles are its own once it is on the page.
+   */
+  defaultStyles?: NodeStyles;
   /** The props a person can edit. A prop that is not here is refused by `validateProps`. */
   fields: Record<string, Field>;
   /**
