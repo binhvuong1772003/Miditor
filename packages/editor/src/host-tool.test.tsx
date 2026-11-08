@@ -2,9 +2,14 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Editor, EditorProvider } from "./Editor";
 import { visibleTool } from "./hide";
-import { type HostTool, usableTools } from "./host-tool";
+import { type HostTool, type HostToolDrag, usableTools } from "./host-tool";
 
 const Panel: HostTool["panel"] = ({ label }) => <p>panel of {label}</p>;
+const seen: { drag: HostToolDrag | undefined } = { drag: undefined };
+const Spy: HostTool["panel"] = ({ drag }) => {
+  seen.drag = drag;
+  return <p>spy</p>;
+};
 const products: HostTool = { id: "products", label: "Products", icon: <i>P</i>, panel: Panel };
 
 describe("tools of the host", () => {
@@ -31,6 +36,17 @@ describe("tools of the host", () => {
     );
     expect(html).toContain('aria-label="Products"');
     expect(html).toMatch(/panel of (<!-- -->)?Products/);
+  });
+
+  it("give their panel the press and the click check of a library card, so its cards can be dragged", () => {
+    renderToString(
+      <EditorProvider config={{ tools: [{ ...products, panel: Spy }] }}>
+        <Editor.Tool id="products" />
+      </EditorProvider>,
+    );
+    expect(typeof seen.drag?.press).toBe("function");
+    // Nothing was dragged, so a click is a choice.
+    expect(seen.drag?.wasDragged()).toBe(false);
   });
 
   it("leave out a bad id, a repeated one and a name the editor has", () => {

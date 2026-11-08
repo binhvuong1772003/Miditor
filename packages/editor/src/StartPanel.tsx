@@ -17,10 +17,13 @@ import { useT } from "./i18n/context";
 import { type LibraryImage, usableImages } from "./images";
 import { LayersPanel } from "./LayersPanel";
 import { OverrideSlot } from "./overrides";
+import { usePermissions } from "./permissions-context";
 import { type Tool, useEditorState, useSelectionCommands } from "./store";
+import { mayAdd } from "./store/permissions";
 import { ThemesPanel } from "./ThemesPanel";
 import { usableThemes } from "./themes";
 import { fitPicture, pictureSize, uploadMessage, uploadPicture } from "./upload-image";
+import { useBlockDrag } from "./useBlockDrag";
 
 type Point = { x: number; y: number };
 
@@ -195,10 +198,33 @@ export function BlocksTool({
 }
 
 /** The panel of a tool of the host. */
-function HostToolContent({ tool }: { tool: HostTool }) {
+function HostToolContent({
+  tool,
+  onDragMove,
+  onDrop,
+}: { tool: HostTool } & Pick<StartPanelProps, "onDragMove" | "onDrop">) {
   const editor = useEditor();
+  const onPhone = useEditorState((state) => state.frame === "phone");
+  const root = useEditorState((state) => state.history.present.root);
+  const permissions = usePermissions();
+  const drag = useBlockDrag(
+    { onDragMove, onDrop },
+    (kind) => !onPhone && mayAdd(permissions, root, kind),
+  );
   const Panel = tool.panel;
-  return <Panel editor={editor} label={tool.label} />;
+  return (
+    <>
+      <Panel
+        editor={editor}
+        label={tool.label}
+        drag={{
+          press: (event, kind, label) => drag.press(event, kind, { label, icon: "box" }),
+          wasDragged: drag.wasDragged,
+        }}
+      />
+      {drag.ghost}
+    </>
+  );
 }
 
 /** What the panel of a tool is called: the editor's words for its own, the host's for the rest. */
@@ -222,7 +248,9 @@ const LABELS = {
 /** The tool's own panel, whichever tool the rail chose. */
 function ToolContent({ tool, ...props }: StartPanelProps & { tool: Tool }) {
   const host = usableTools(props.config?.tools).find(({ id }) => id === tool);
-  if (host) return <HostToolContent tool={host} />;
+  if (host) {
+    return <HostToolContent tool={host} onDragMove={props.onDragMove} onDrop={props.onDrop} />;
+  }
   if (tool === "layers")
     return <LayersTool registry={props.registry} onMoveLayer={props.onMoveLayer} />;
   if (tool === "images") return <ImagesTool config={props.config} onAddBlock={props.onAddBlock} />;

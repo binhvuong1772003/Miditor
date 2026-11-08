@@ -28,7 +28,7 @@ export { type EmbedImageOptions, embedImage } from "./embed-image";
 export type { ExternalItem, ExternalSource, SourceContext } from "./external-field";
 export type { FontDef } from "./fonts";
 export type { HideName } from "./hide";
-export type { HostTool, HostToolPanelProps } from "./host-tool";
+export type { HostTool, HostToolDrag, HostToolPanelProps } from "./host-tool";
 export type { MessageKey, Messages } from "./i18n/en";
 export { en } from "./i18n/en";
 export type { I18n, Params } from "./i18n/translate";
