@@ -349,6 +349,7 @@ const Probe: Renderer = ({ props, device, children }) => (
   </b>
 );
 const Plain: Renderer = () => <i data-x="" />;
+const Id: Renderer = ({ id }) => <i data-id={id} />;
 
 describe("<Render> renderers", () => {
   const heart = (id: string, children: (FlowNode | FreeNode)[] = []): FlowNode => ({
@@ -371,6 +372,12 @@ describe("<Render> renderers", () => {
     expect(markup).toContain('data-d="phone"');
     expect(markup.indexOf("<b")).toBeLessThan(markup.indexOf('data-miditor-id="in"'));
     expect(tagOf(markup, "h")).not.toContain("data-miditor-unknown");
+  });
+
+  it("gives the function of a host the id of its node, so a block can name itself", () => {
+    const data = page(flow("root", "Page", [heart("h")]));
+    const markup = draw(data, { Heart: Id });
+    expect(markup).toContain('data-id="h"');
   });
 
   it("leaves out the blocks inside when the function does not use them", () => {
@@ -538,6 +545,7 @@ const Show: Renderer = ({ metadata }) => <i data-m={JSON.stringify(metadata ?? "
 describe("<Render> metadata", () => {
   it("is optional in the context, so a host that builds one by hand (in its tests) still compiles", () => {
     const context: RendererContext = {
+      id: "manual",
       props: {},
       device: "desktop",
       responsive: false,

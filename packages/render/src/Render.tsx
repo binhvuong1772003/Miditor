@@ -44,6 +44,8 @@ import {
 
 /** What a host's drawing function is given for one block of its own kind. */
 export interface RendererContext {
+  /** The id of the node, as `data-miditor-id` carries it: a block that names itself to the host uses it. */
+  id: string;
   /** The props stored on the node, as they are: nothing fills in defaults. */
   props: Record<string, JsonValue>;
   /** The screen the block is drawn for. In a responsive page it is `"desktop"`, and `responsive` is true. */
@@ -244,6 +246,7 @@ function RenderNode(all: NodeProps) {
     return (
       <div {...common}>
         {draw({
+          id: node.id,
           props,
           device,
           responsive,

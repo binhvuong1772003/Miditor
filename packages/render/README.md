@@ -41,6 +41,11 @@ picture, with its text, heights, distances and borders:
 - The page is put in a box of its own (`data-miditor-scale`) that the zoom is on. `zoom` is in every current
   browser (Firefox from 126); the editor draws its canvas unscaled.
 
+## The id of a block
+
+A renderer of your own kinds gets `context.id`: the id of the node it draws, the same one `data-miditor-id` carries
+on the box. A block that has to name itself to the host — a form that tells the server which form it is — uses it.
+
 ## `metadata`
 
 `<Render metadata={...}>` takes plain JSON about the host's side (a language, a currency, who is looking). Every
