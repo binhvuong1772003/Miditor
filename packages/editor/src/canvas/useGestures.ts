@@ -329,7 +329,21 @@ export function useGestures({
     });
   };
 
-  const endDrag = (dist: { x: number; y: number }, input?: { altKey: boolean }) => {
+  const endDrag = (dist: { x: number; y: number }, input?: { altKey: boolean }, screenBounds?: DOMRect) => {
+    const page = workspace && elementOf(workspace, data.root.id)?.getBoundingClientRect();
+    const outsidePage =
+      !onPhone &&
+      screenBounds &&
+      page &&
+      (screenBounds.right <= page.left || screenBounds.left >= page.right || screenBounds.bottom <= page.top || screenBounds.top >= page.bottom);
+    if (outsidePage) {
+      // The full dragged selection has left the page; delete it as one undoable editor action.
+      groupGesture.current = null;
+      gesture.current = null;
+      groupMoved.current = true;
+      documents.deleteSelected();
+      return;
+    }
     if (groupGesture.current) {
       // The frame is not scaled by the zoom, the page is: a distance on the screen is `zoom` times less in the page.
       const dx = dist.x / zoom;
