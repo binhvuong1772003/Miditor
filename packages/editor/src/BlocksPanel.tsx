@@ -1,5 +1,5 @@
-import { libraryOf, type NewNodeOverrides, type Registry } from "@miditor/core";
-import { Fragment, useId, useRef, useState } from "react";
+import { type ComponentDef, libraryOf, type NewNodeOverrides, type Registry } from "@miditor/core";
+import { useEffect, useId, useRef, useState } from "react";
 import styles from "./BlocksPanel.module.css";
 import { useT } from "./i18n/context";
 import { Icon, type IconName, isIconName } from "./icons";
@@ -30,30 +30,56 @@ const iconFor = (name: string | undefined): IconName => (name && isIconName(name
 /**
  * The library of blocks: a search box and the kinds of the registry in groups, each a card that adds
  * a block when it is pressed. Which kinds there are, their groups and icons come from the registry.
- * A kind that asks for a shape (see `ComponentDef.shapes`) opens the list of them instead.
+ * A kind that asks for a shape (see `ComponentDef.shapes`) opens a screen of them in place of the
+ * library, and leaves it again once one is chosen or the back button is pressed.
  */
 export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop }: BlocksPanelProps) {
   useRenders("blocks");
   const t = useT();
   const [query, setQuery] = useState("");
-  // The kind whose list of shapes is open; at most one at a time.
-  const [shapesOpen, setShapesOpen] = useState<string | null>(null);
-  // The card of each kind, so a list that closes hands the keyboard back to the card that opened it.
+  // The kind whose screen of shapes is showing; at most one at a time.
+  const [shapesOpen, setShapesOpen] = useState<{
+    type: string;
+    name: string;
+    card: NonNullable<ComponentDef["shapes"]>;
+  } | null>(null);
+  // The card of each kind, so leaving the screen hands the keyboard back to the card that opened it.
   const cards = useRef(new Map<string, HTMLButtonElement>());
+  const [returnTo, setReturnTo] = useState<string | null>(null);
   const closeShapes = () => {
-    const open = shapesOpen;
+    if (shapesOpen) setReturnTo(shapesOpen.type);
     setShapesOpen(null);
-    if (open) cards.current.get(open)?.focus();
   };
   const searchId = useId();
-  const groups = libraryOf(registry, query);
-  const nothing = groups.length === 0;
-  const why = disabled ? t("blocks.disabled") : undefined;
-  // A card puts its block on the page when nothing else is selected, so the page is asked.
   const root = useEditorState((state) => state.history.present.root);
   const permissions = usePermissions();
   const mayAddOf = (kind: string) => mayAdd(permissions, root, kind);
   const drag = useBlockDrag({ onDragMove, onDrop }, (type) => !disabled && mayAddOf(type));
+  // The library is drawn again after the screen closes, so the card takes focus once it is back.
+  useEffect(() => {
+    if (returnTo === null || shapesOpen !== null) return;
+    cards.current.get(returnTo)?.focus();
+    setReturnTo(null);
+  }, [returnTo, shapesOpen]);
+
+  if (shapesOpen) {
+    return (
+      <ShapePicker
+        name={shapesOpen.name}
+        card={shapesOpen.card}
+        disabled={disabled || !mayAddOf(shapesOpen.type)}
+        onClose={closeShapes}
+        onPick={(choice) => {
+          closeShapes();
+          onAdd(shapesOpen.type, { props: { [shapesOpen.card.prop]: choice } });
+        }}
+      />
+    );
+  }
+
+  const groups = libraryOf(registry, query);
+  const nothing = groups.length === 0;
+  const why = disabled ? t("blocks.disabled") : undefined;
 
   return (
     <div className={styles.panel}>
@@ -67,11 +93,7 @@ export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop }: B
           autoComplete="off"
           spellCheck={false}
           value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            // The list belongs to the card that opened it; a search that hides that card closes the list.
-            setShapesOpen(null);
-          }}
+          onChange={(event) => setQuery(event.target.value)}
         />
       </label>
       {groups.map((group) => (
@@ -82,51 +104,37 @@ export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop }: B
               const shapes = def.shapes;
               const off = disabled || !mayAddOf(type);
               return (
-                <Fragment key={type}>
-                  <button
-                    type="button"
-                    className={styles.card}
-                    disabled={off}
-                    ref={(element) => {
-                      if (element) cards.current.set(type, element);
-                      else cards.current.delete(type);
-                    }}
-                    // A card that asks for a shape opens a list instead of adding; the arrow says so.
-                    aria-expanded={shapes ? shapesOpen === type : undefined}
-                    title={
-                      why ??
-                      (shapes
-                        ? t("blocks.chooseShape", { name: def.label })
-                        : (def.description ?? t("blocks.add", { name: def.label })))
+                <button
+                  key={type}
+                  type="button"
+                  className={styles.card}
+                  disabled={off}
+                  ref={(element) => {
+                    if (element) cards.current.set(type, element);
+                    else cards.current.delete(type);
+                  }}
+                  // A card that asks for a shape opens a screen of them instead of adding.
+                  title={
+                    why ??
+                    (shapes
+                      ? t("blocks.chooseShape", { name: def.label })
+                      : (def.description ?? t("blocks.add", { name: def.label })))
+                  }
+                  onPointerDown={(event) =>
+                    drag.press(event, type, { label: def.label, icon: iconFor(def.icon) })
+                  }
+                  onClick={() => {
+                    if (drag.wasDragged()) return;
+                    if (shapes) {
+                      setShapesOpen({ type, name: def.label, card: shapes });
+                      return;
                     }
-                    onPointerDown={(event) =>
-                      drag.press(event, type, { label: def.label, icon: iconFor(def.icon) })
-                    }
-                    onClick={() => {
-                      if (drag.wasDragged()) return;
-                      if (shapes) {
-                        setShapesOpen(shapesOpen === type ? null : type);
-                        return;
-                      }
-                      onAdd(type);
-                    }}
-                  >
-                    <Icon name={iconFor(def.icon)} size={20} />
-                    {def.label}
-                  </button>
-                  {shapes && shapesOpen === type && (
-                    <ShapePicker
-                      name={def.label}
-                      card={shapes}
-                      disabled={off}
-                      onClose={closeShapes}
-                      onPick={(choice) => {
-                        closeShapes();
-                        onAdd(type, { props: { [shapes.prop]: choice } });
-                      }}
-                    />
-                  )}
-                </Fragment>
+                    onAdd(type);
+                  }}
+                >
+                  <Icon name={iconFor(def.icon)} size={20} />
+                  {def.label}
+                </button>
               );
             })}
           </div>

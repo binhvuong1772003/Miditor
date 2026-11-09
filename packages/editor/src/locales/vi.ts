@@ -33,7 +33,7 @@ export const vi: Messages = {
   "blocks.disabled": "Chuyển sang Máy tính để thêm khối",
   "blocks.add": "Thêm {name}",
   "blocks.chooseShape": "Chọn hình cho {name}",
-  "blocks.closeShapes": "Đóng danh sách hình",
+  "blocks.back": "Quay lại danh sách khối",
   "shape.rectangle": "Hình chữ nhật",
   "shape.ellipse": "Hình bầu dục",
   "shape.triangle": "Hình tam giác",

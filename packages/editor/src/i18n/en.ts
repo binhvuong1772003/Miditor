@@ -35,7 +35,7 @@ export const en = {
   "blocks.disabled": "Switch to Desktop to add blocks",
   "blocks.add": "Add {name}",
   "blocks.chooseShape": "Choose a shape for {name}",
-  "blocks.closeShapes": "Close the shapes",
+  "blocks.back": "Back to the blocks",
   "shape.rectangle": "Rectangle",
   "shape.ellipse": "Ellipse",
   "shape.triangle": "Triangle",

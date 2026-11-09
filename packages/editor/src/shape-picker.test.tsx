@@ -66,7 +66,9 @@ describe("ShapePicker", () => {
     );
     expect(html).toContain('aria-label="Diamond"');
     expect(html).toContain('aria-label="Crescent"');
-    expect(html).toContain("Choose a shape for Shape");
+    expect(html).toContain('aria-label="Choose a shape for Shape"');
+    expect(html).toContain("Back to the blocks");
+    expect(html).toContain("Rounded square");
   });
 
   it("turns every shape off when the block cannot be added", () => {
@@ -80,12 +82,11 @@ describe("ShapePicker", () => {
 });
 
 describe("the library card of a kind that asks for a shape", () => {
-  it("says it opens a list, rather than adding at once", () => {
+  it("says it opens a screen of shapes, rather than adding at once", () => {
     const html = draw(<BlocksPanel registry={builtInRegistry} disabled={false} onAdd={() => {}} />);
-    expect(html).toContain('aria-expanded="false"');
     expect(html).toContain("Choose a shape for Shape");
-    // Every other kind adds at once, so no other card opens anything.
-    expect(html.match(/aria-expanded=/g)).toHaveLength(1);
+    // Every other kind adds at once, so no card opens anything.
+    expect(html).not.toContain("aria-expanded");
   });
 });
 

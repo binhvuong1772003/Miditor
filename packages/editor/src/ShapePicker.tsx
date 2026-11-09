@@ -1,17 +1,17 @@
 import { type ComponentDef, shapeGeometry } from "@miditor/core";
-import { useId } from "react";
 import styles from "./BlocksPanel.module.css";
 import { useT } from "./i18n/context";
+import { en, type MessageKey } from "./i18n/en";
 import { Icon } from "./icons";
 
 export interface ShapePickerProps {
-  /** The name of the kind being added, which the heading carries. */
+  /** The name of the kind being added, which the screen is named after. */
   name: string;
   /** What the kind asks for: the prop the choice goes in, and the choices to offer. */
   card: NonNullable<ComponentDef["shapes"]>;
   /** A shape was chosen. */
   onPick: (choice: string) => void;
-  /** The list was dismissed without a choice. */
+  /** The screen was left without a choice. */
   onClose: () => void;
   /** Blocks cannot be added from this screen, so every shape is off. */
   disabled?: boolean;
@@ -20,16 +20,21 @@ export interface ShapePickerProps {
 /** The first letter in capitals, for a stored choice a host gave no name to. */
 const nice = (word: string) => (word[0]?.toUpperCase() ?? "") + word.slice(1);
 
+/** The name of a shape: the editor's English when it knows one, the id in capitals otherwise. */
+const shapeName = (choice: string) => {
+  const key = `shape.${choice}`;
+  return Object.hasOwn(en, key) ? en[key as MessageKey] : nice(choice);
+};
+
 /**
- * The shapes a kind can be added as, drawn with the same geometry the block will be drawn with, so
- * what a person presses is what lands on the page. A choice adds the block; Esc or the cross closes
- * the list without adding anything.
+ * The screen that asks which shape a kind is added as, shown in place of the library while it is open:
+ * every shape drawn with the geometry the block will be drawn with, beside its name. A choice adds the
+ * block and goes back; the back button and Esc go back without adding anything.
  */
 export function ShapePicker({ name, card, onPick, onClose, disabled }: ShapePickerProps) {
   const t = useT();
-  const labelId = useId();
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: Esc closes the list from anywhere inside it
+    // biome-ignore lint/a11y/noStaticElementInteractions: Esc leaves the screen from anywhere inside it
     <div
       className={styles.picker}
       onKeyDown={(event) => {
@@ -39,23 +44,31 @@ export function ShapePicker({ name, card, onPick, onClose, disabled }: ShapePick
         }
       }}
     >
-      <div className={styles.pickerHead}>
-        <span id={labelId}>{t("blocks.chooseShape", { name })}</span>
+      <header className={styles.pickerHead}>
         <button
           type="button"
-          className={styles.pickerClose}
-          aria-label={t("blocks.closeShapes")}
-          title={t("blocks.closeShapes")}
+          className={styles.pickerBack}
+          aria-label={t("blocks.back")}
+          title={t("blocks.back")}
+          // biome-ignore lint/a11y/noAutofocus: the screen stands in for the library, so the keyboard moves into it
+          autoFocus
           onClick={onClose}
         >
-          <Icon name="x" size={14} />
+          <Icon name="chevronLeft" size={16} />
         </button>
-      </div>
+        <h3 className={styles.pickerTitle}>{name}</h3>
+        <span className={styles.pickerCount} aria-hidden="true">
+          {card.choices.length}
+        </span>
+      </header>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own border and spacing */}
-      <div className={styles.pickerGrid} role="group" aria-labelledby={labelId}>
+      <div
+        className={styles.pickerGrid}
+        role="group"
+        aria-label={t("blocks.chooseShape", { name })}
+      >
         {card.choices.map((choice) => {
-          // The host may name the stays (`shape.diamond`); without a name, the id in capitals reads fine.
-          const label = t.or(`shape.${choice}`, nice(choice));
+          const label = t.or(`shape.${choice}`, shapeName(choice));
           return (
             <button
               key={choice}
@@ -67,7 +80,10 @@ export function ShapePicker({ name, card, onPick, onClose, disabled }: ShapePick
               disabled={disabled}
               onClick={() => onPick(choice)}
             >
-              <span aria-hidden="true" className={styles.shapeFace} style={shapeGeometry(choice)} />
+              <span className={styles.shapeTile} aria-hidden="true">
+                <span className={styles.shapeFace} style={shapeGeometry(choice)} />
+              </span>
+              <span className={styles.shapeName}>{label}</span>
             </button>
           );
         })}

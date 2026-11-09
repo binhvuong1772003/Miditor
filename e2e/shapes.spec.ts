@@ -9,11 +9,12 @@ test("the Shape card asks which shape, then adds the one chosen", async ({ page 
   const shapes = page.getByRole("group", { name: "Choose a shape for Shape" });
   await expect(shapes).toBeVisible();
   await expect(shapes.getByRole("button")).toHaveCount(13);
-  await expect(card).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("button", { name: "Back to the blocks" })).toBeVisible();
 
   await shapes.getByRole("button", { name: "Diamond" }).click();
   await expect(shapes).toHaveCount(0);
-  await expect(card).toHaveAttribute("aria-expanded", "false");
+  // The screen is gone and the library is back.
+  await expect(card).toBeVisible();
 
   // The block on the page is cut as the shape that was pressed.
   const layer = surface(page).locator('[data-miditor-id="n1"] [aria-hidden="true"]');
