@@ -78,7 +78,8 @@ const sealPath = (teeth = 32): string => {
 
 // A crescent is a circle with another circle taken out of it: the two outlines together, with the
 // even-odd rule, leave only the moon.
-const crescentPath = "M96 50A46 46 0 1 0 4 50A46 46 0 1 0 96 50ZM104 50A40 40 0 1 0 24 50A40 40 0 1 0 104 50Z";
+const crescentPath =
+  "M96 50A46 46 0 1 0 4 50A46 46 0 1 0 96 50ZM104 50A40 40 0 1 0 24 50A40 40 0 1 0 104 50Z";
 
 const GEOMETRY: Record<ShapeName, ShapeGeometry> = {
   rectangle: RECTANGLE,

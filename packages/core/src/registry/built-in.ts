@@ -1,3 +1,4 @@
+import { SHAPE_NAMES } from "../styles/shape";
 import type { Registry } from "./types";
 
 /**
@@ -63,13 +64,30 @@ export const builtInRegistry: Registry = {
   Shape: {
     category: "Basic",
     icon: "shape",
-    keywords: ["rectangle", "ellipse", "circle", "triangle"],
+    keywords: [
+      "rectangle",
+      "ellipse",
+      "circle",
+      "triangle",
+      "rounded",
+      "pill",
+      "diamond",
+      "pentagon",
+      "hexagon",
+      "arch",
+      "semicircle",
+      "scallop",
+      "seal",
+      "crescent",
+    ],
     label: "Shape",
     size: { w: 160, h: 160 },
     canContain: true,
     defaultProps: { shape: "rectangle", fill: "#cbd5e1" },
+    // Which shape it is, is chosen on the card when the block is added, so the panel is not asked again.
+    shapes: { prop: "shape", choices: SHAPE_NAMES },
     fields: {
-      shape: { type: "select", label: "Shape", options: ["rectangle", "ellipse", "triangle"] },
+      shape: { type: "select", label: "Shape", options: SHAPE_NAMES, hidden: true },
       fill: { type: "color", label: "Fill" },
     },
   },

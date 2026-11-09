@@ -107,9 +107,36 @@ describe("validateRegistry", () => {
     ["no options", { type: "select", label: "X", options: [] }],
     ["options missing", { type: "select", label: "X" }],
     ["option not a string", { type: "select", label: "X", options: ["a", 2] }],
+    ["hidden that is not a boolean", { type: "text", label: "X", hidden: "yes" }],
   ])("reports a broken field: %s", (_name, field) => {
     const out = validateRegistry(with_({ fields: { x: field }, defaultProps: {} }));
     expect(out).toEqual([{ type: "Heart", key: "x", code: "field" }]);
+  });
+
+  it("accepts a field chosen before the block is added, and a card that asks for a shape", () => {
+    const fields = {
+      shape: { type: "select", label: "Shape", options: ["a", "b"], hidden: true },
+      fill: { type: "color", label: "Fill" },
+    };
+    expect(
+      validateRegistry(
+        with_({ fields, defaultProps: {}, shapes: { prop: "shape", choices: ["a", "b"] } }),
+      ),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["no prop", { choices: ["a"] }],
+    ["a prop that is not a field", { prop: "nope", choices: ["a"] }],
+    ["a prop that is not a choice", { prop: "color", choices: ["a"] }],
+    ["no choices", { prop: "kind", choices: [] }],
+    ["a choice the field refuses", { prop: "kind", choices: ["b"] }],
+    ["a choice that is not a word", { prop: "kind", choices: [2] }],
+    ["not an object", "kind"],
+  ])("reports a shape card that cannot work: %s", (_name, shapes) => {
+    expect(validateRegistry(with_({ shapes }))).toEqual([
+      { type: "Heart", key: "shapes", code: "meta" },
+    ]);
   });
 
   it("reports editing on the block that names a field when the kind has no fields at all", () => {

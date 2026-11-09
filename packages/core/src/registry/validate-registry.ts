@@ -8,7 +8,7 @@ import { validateProps } from "./validate-props";
  * about when there is one. `name`: the kind has an empty name or is `Page`. `label`: no label to show.
  * `canContain`, `flag`: a value that is not a boolean. `size`: not a positive width and height.
  * `default`: a default prop that `validateProps` refuses. `field`: a field that can never accept a value.
- * `meta`: a `category`, `icon`, `keywords`, `description` or `inlineText` (the `key`) that is not what the library can use.
+ * `meta`: a `category`, `icon`, `keywords`, `description`, `inlineText` or `shapes` (the `key`) that is not what the library can use.
  * `styles`: `defaultStyles` that a page could not store, or that holds a root-only style.
  */
 export interface RegistryIssue {
@@ -31,9 +31,11 @@ const isGroupName = (value: unknown) =>
 /** Why a field could never be filled in, or `undefined` when it is a usable field. */
 function fieldIsBroken(field: unknown, depth = 0): boolean {
   if (!isObject(field) || !isLabel(field.label)) return true;
-  // A field inside an array or an object has no section, no phone value of its own.
+  // A field inside an array or an object has no section, no phone value, no hiding of its own.
   if (depth > 0 && (field.perDevice !== undefined || field.group !== undefined)) return true;
+  if (depth > 0 && field.hidden !== undefined) return true;
   if (field.perDevice !== undefined && typeof field.perDevice !== "boolean") return true;
+  if (field.hidden !== undefined && typeof field.hidden !== "boolean") return true;
   if (field.group !== undefined && !isGroupName(field.group)) return true;
   if (field.help !== undefined && !(typeof field.help === "string" && field.help.length <= 200)) {
     return true;
@@ -173,6 +175,28 @@ export function validateRegistry(registry: Registry): RegistryIssue[] {
       !(typeof def.description === "string" && def.description.length <= 200)
     ) {
       add("meta", "description");
+    }
+    if (def.shapes !== undefined) {
+      // The card asks for one of the choices and puts it in `prop`, so the choices must be values
+      // that field accepts: a `select` field of this kind, with every choice among its options.
+      const { shapes } = def;
+      const prop = isObject(shapes) && typeof shapes.prop === "string" ? shapes.prop : undefined;
+      const field =
+        prop !== undefined && isObject(def.fields) && Object.hasOwn(def.fields, prop)
+          ? def.fields[prop]
+          : undefined;
+      const options =
+        isObject(field) && field.type === "select" && Array.isArray(field.options)
+          ? field.options
+          : undefined;
+      const usable =
+        options !== undefined &&
+        isObject(shapes) &&
+        Array.isArray(shapes.choices) &&
+        shapes.choices.length > 0 &&
+        shapes.choices.length <= 100 &&
+        shapes.choices.every((choice) => typeof choice === "string" && options.includes(choice));
+      if (!usable) add("meta", "shapes");
     }
     if (def.inlineText !== undefined) {
       const { inlineText: edit, fields: declared } = def;

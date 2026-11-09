@@ -17,6 +17,12 @@ export type Field = FieldKind & {
   group?: string;
   /** One short sentence about the field, which the panel shows when it is pointed at. */
   help?: string;
+  /**
+   * True when the panel does not show this field: its value is chosen another way before the block
+   * is added, such as the shape of a `Shape` (see `ComponentDef.shapes`). The prop stays declared, so
+   * a page may still store it and `validateProps` still checks it.
+   */
+  hidden?: boolean;
 };
 
 type FieldKind =
@@ -84,7 +90,7 @@ type FieldKind =
 
 /**
  * A field inside an array or an object: any type except the ones that need the page's host context
- * (`image`, `action`, `payload`). It has no `group`, `perDevice` or `help` of its own.
+ * (`image`, `action`, `payload`). It has no `group`, `perDevice`, `help` or `hidden` of its own.
  */
 export type ItemField = Exclude<FieldKind, { type: "image" | "action" | "payload" }>;
 
@@ -137,6 +143,12 @@ export interface ComponentDef {
   icon?: string;
   /** Other words that find this kind when someone searches the library. */
   keywords?: readonly string[];
+  /**
+   * The choices the library asks for before it adds a block of this kind: its card opens a list of
+   * them instead of adding at once, and the chosen one is stored in `prop`. Each choice must be a
+   * value that prop's field accepts.
+   */
+  shapes?: { prop: string; choices: readonly string[] };
   /** One line about the kind, which the library may show and searches. */
   description?: string;
   /**

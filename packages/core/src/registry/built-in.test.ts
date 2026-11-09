@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SHAPE_NAMES } from "../styles/shape";
 import { isFreeNode } from "../tree/free-box";
 import { groupNodes } from "../tree/group";
 import { insertNode } from "../tree/nodes";
@@ -37,6 +38,15 @@ describe("builtInRegistry", () => {
     expect(builtInRegistry.Image).toMatchObject({ hidden: true });
     const hidden = Object.entries(builtInRegistry).filter(([, def]) => def.hidden);
     expect(hidden.map(([type]) => type)).toEqual(["Image", "Group"]);
+  });
+
+  it("offers the shapes on the Shape card, chosen before the block is added", () => {
+    const shape = builtInRegistry.Shape;
+    if (!shape) throw new Error("the Shape kind is missing");
+    expect(shape.shapes).toEqual({ prop: "shape", choices: SHAPE_NAMES });
+    // The field stays declared so a page may store the choice, but the panel does not ask for it again.
+    expect(shape.fields.shape).toMatchObject({ options: SHAPE_NAMES, hidden: true });
+    expect(validateProps(shape, { shape: "crescent" })).toEqual([]);
   });
 
   it("accepts what groupNodes makes", () => {
