@@ -127,9 +127,7 @@ describe("shapeLayerStyle", () => {
     expect(shapeLayerStyle({ shape: "diamond" }).clipPath).toBe(
       "polygon(50% 0, 100% 50%, 50% 100%, 0 50%)",
     );
-    expect(shapeLayerStyle({ shape: "arch" }).borderRadius).toBe(
-      "50% 50% 0 0 / 100% 100% 0 0",
-    );
+    expect(shapeLayerStyle({ shape: "arch" }).borderRadius).toBe("50% 50% 0 0 / 100% 100% 0 0");
     expect(shapeLayerStyle({ shape: "semicircle" }).borderRadius).toBe(
       "0 0 50% 50% / 0 0 100% 100%",
     );
