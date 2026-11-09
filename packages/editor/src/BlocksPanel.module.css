@@ -154,7 +154,7 @@
   padding: 0.125rem 0.4375rem;
   border-radius: 999px;
   background: var(--_soft);
-  color: var(--_muted);
+  color: var(--_accent);
   font-size: 0.6875rem;
   font-weight: 600;
 }
@@ -162,88 +162,93 @@
 .pickerGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.625rem;
+  gap: 0.75rem;
 }
 
-/* One shape: its face on a soft tile, its name under it. */
+/* One shape: its face on a small page, its name under it. */
 .shape {
   appearance: none;
   display: grid;
-  gap: 0.4375rem;
-  padding: 0.375rem;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--_radius-card);
   background: transparent;
-  color: var(--_text);
+  color: inherit;
   font: inherit;
   text-align: center;
   cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    transform 0.15s ease;
-}
-
-.shape:hover:not(:disabled) {
-  border-color: var(--_border);
-  background: var(--_canvas);
-  transform: translateY(-1px);
-}
-
-.shape:active:not(:disabled) {
-  transform: translateY(0);
 }
 
 .shape:focus-visible {
   outline: 2px solid var(--_focus);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .shape:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
 }
 
-/* The tile the shape sits on, tinted with the editor's accent so the screen reads as one set. */
+/* The tile is a page of its own: paper white, a thin warm edge, the shape drawn on it in the accent. */
 .shapeTile {
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 3;
-  border-radius: var(--_radius);
-  background:
-    radial-gradient(
-      120% 120% at 30% 20%,
-      color-mix(in srgb, var(--_accent) 12%, transparent),
-      transparent 62%
-    ),
-    var(--_soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--_border) 35%, transparent);
+  border-radius: var(--_radius-card);
+  background: var(--_canvas);
+  box-shadow:
+    var(--_lift),
+    inset 0 0 0 1px var(--_border);
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.shape:hover:not(:disabled) .shapeTile {
+  background: var(--_soft);
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 0.1),
+    inset 0 0 0 1px color-mix(in srgb, var(--_accent) 45%, var(--_border));
+  transform: translateY(-1px);
+}
+
+.shape:active:not(:disabled) .shapeTile {
+  transform: translateY(0);
 }
 
 .shapeFace {
   display: block;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
   background: var(--_accent);
-  opacity: 0.85;
+  opacity: 0.9;
   transition: transform 0.18s ease;
 }
 
 .shape:hover:not(:disabled) .shapeFace {
-  transform: scale(1.08);
+  transform: scale(1.06);
 }
 
 .shapeName {
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.3;
+  color: var(--_muted);
   overflow-wrap: anywhere;
+  transition: color 0.15s ease;
+}
+
+.shape:hover:not(:disabled) .shapeName {
+  color: var(--_text);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .card,
-  .shape,
-  .shapeFace {
+  .shapeTile,
+  .shapeFace,
+  .shapeName {
     transition: none;
   }
 }
