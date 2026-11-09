@@ -9,6 +9,7 @@ import {
   type Payload,
   PHONE_RATIO,
   resolveColor,
+  shapeGeometry,
   type Theme,
 } from "@miditor/core";
 import type { CSSProperties } from "react";
@@ -85,7 +86,8 @@ export function textStyle(props: Props, device: Device = "desktop", theme?: Them
 
 /**
  * The layer a `Shape` block draws its shape on: it fills the block, sits under the blocks inside
- * it and lets the pointer through, so clipping a triangle never clips what is inside.
+ * it and lets the pointer through, so clipping a triangle never clips what is inside. How a shape
+ * cuts its box is core's (`shapeGeometry`), so a picker in an editor can draw the same shape.
  */
 export function shapeLayerStyle(props: Props, theme?: Theme): CSSProperties {
   const { shape, fill } = props;
@@ -101,8 +103,7 @@ export function shapeLayerStyle(props: Props, theme?: Theme): CSSProperties {
     boxSizing: "border-box",
     pointerEvents: "none",
     backgroundColor: resolveColor(fill, theme) ?? DEFAULT_FILL,
-    borderRadius: shape === "ellipse" ? "50%" : "0",
-    clipPath: shape === "triangle" ? "polygon(50% 0, 100% 100%, 0 100%)" : "none",
+    ...shapeGeometry(shape),
   };
 }
 

@@ -246,6 +246,12 @@ describe("<Render> Text and Shape", () => {
     expect(tagOf(m, "s")).not.toContain("clip-path");
   });
 
+  it("masks a scalloped frame on its layer only", () => {
+    const m = html(page(flow("root", "Page", [shape("s", { shape: "scallop" })])));
+    expect(m).toContain("mask-image:url");
+    expect(tagOf(m, "s")).not.toContain("mask-image");
+  });
+
   it("draws bad props as the defaults and does not throw", () => {
     const m = html(
       page(

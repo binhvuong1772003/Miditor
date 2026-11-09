@@ -117,6 +117,27 @@ describe("shapeLayerStyle", () => {
     expect(shapeLayerStyle({ fill: 3 }).backgroundColor).toBe("#cbd5e1");
     expect(shapeLayerStyle({}).pointerEvents).toBe("none");
   });
+
+  it("cuts the newer shapes with the geometry core keeps", () => {
+    expect(shapeLayerStyle({ shape: "pill" })).toMatchObject({
+      borderRadius: "9999px",
+      clipPath: "none",
+      maskImage: "none",
+    });
+    expect(shapeLayerStyle({ shape: "diamond" }).clipPath).toBe(
+      "polygon(50% 0, 100% 50%, 50% 100%, 0 50%)",
+    );
+    expect(shapeLayerStyle({ shape: "arch" }).borderRadius).toBe(
+      "50% 50% 0 0 / 100% 100% 0 0",
+    );
+    expect(shapeLayerStyle({ shape: "semicircle" }).borderRadius).toBe(
+      "0 0 50% 50% / 0 0 100% 100%",
+    );
+    // A scalloped rim curves all the way round, so it is a mask, not a clip path.
+    const scallop = shapeLayerStyle({ shape: "scallop" });
+    expect(scallop.maskImage).toContain("data:image/svg+xml");
+    expect(scallop).toMatchObject({ borderRadius: "0", clipPath: "none" });
+  });
 });
 
 describe("textStyle on a phone", () => {
