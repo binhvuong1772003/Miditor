@@ -141,6 +141,8 @@ export function dropBlock<S extends State>(
     parentId: string;
     container: Size;
     at: Point | null;
+    /** Normalized point grabbed in the library artwork; defaults to the block's centre. */
+    anchor?: { x: number; y: number } | undefined;
     /** Values the block starts with instead of the defaults, such as the shape chosen for it. */
     overrides?: NewNodeOverrides | undefined;
   },
@@ -151,7 +153,7 @@ export function dropBlock<S extends State>(
   const id = nextId(root);
   const made = newNode(env.registry, args.kind, id, args.container, args.overrides);
   if (!made) return settled;
-  const node = args.at ? placeAt(made, args.container, args.at) : made;
+  const node = args.at ? placeAt(made, args.container, args.at, args.anchor) : made;
   return selectOnly(
     edit(
       settled,

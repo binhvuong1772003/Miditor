@@ -1,5 +1,6 @@
 import type { ComponentType, PointerEvent, ReactNode } from "react";
 import type { EditorApi } from "./control-api";
+import type { DragPreviewOptions } from "./block-drag";
 import type { IconName } from "./icons";
 
 /**
@@ -11,7 +12,12 @@ export interface HostToolDrag {
    * a drag shows the kind's label beside the pointer and puts a block of `kind` where it is let go.
    * Does nothing when blocks cannot be added now (the phone, permissions).
    */
-  press: (event: PointerEvent<HTMLElement>, kind: string, label: string) => void;
+  press: (
+    event: PointerEvent<HTMLElement>,
+    kind: string,
+    label: string,
+    options?: DragPreviewOptions,
+  ) => void;
   /** Call first in the card's `onClick`: `true` means the click only ended a drag, so add nothing. */
   wasDragged: () => boolean;
 }

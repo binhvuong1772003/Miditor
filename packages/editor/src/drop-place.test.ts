@@ -53,6 +53,38 @@ describe("placeAt", () => {
     expect(rect.y + rect.h / 2).toBeCloseTo(200, 0);
   });
 
+  it("keeps the grabbed part of a block under the pointer", () => {
+    const placed = placeAt(block, container, { x: 300, y: 200 }, { x: 0.25, y: 0.75 });
+    const rect = resolveRect(
+      {
+        x: placed.position.x,
+        y: placed.position.y,
+        w: placed.size.w,
+        h: placed.size.h,
+        rotation: placed.rotation,
+      },
+      container,
+    );
+    expect(rect.x).toBe(260);
+    expect(rect.y).toBe(167);
+  });
+
+  it("clamps an anchored block to the edges of its container", () => {
+    const placed = placeAt(block, container, { x: 0, y: 0 }, { x: 0.25, y: 0.75 });
+    const rect = resolveRect(
+      {
+        x: placed.position.x,
+        y: placed.position.y,
+        w: placed.size.w,
+        h: placed.size.h,
+        rotation: placed.rotation,
+      },
+      container,
+    );
+    expect(rect.x).toBe(0);
+    expect(rect.y).toBe(0);
+  });
+
   it("does not change the kind of the block or its id", () => {
     const placed = placeAt(block, container, { x: 10, y: 10 });
     expect(placed.id).toBe("a");

@@ -1,4 +1,4 @@
-import { type ComponentDef, libraryOf, type NewNodeOverrides, type Registry } from "@miditor/core";
+import { type ComponentDef, libraryOf, type NewNodeOverrides, type Registry, shapeGeometry } from "@miditor/core";
 import { useEffect, useId, useRef, useState } from "react";
 import styles from "./BlocksPanel.module.css";
 import { useT } from "./i18n/context";
@@ -9,6 +9,7 @@ import { ShapePicker } from "./ShapePicker";
 import { useEditorState } from "./store";
 import { mayAdd } from "./store/permissions";
 import { useBlockDrag } from "./useBlockDrag";
+import type { DragPreviewBounds } from "./block-drag";
 
 export interface BlocksPanelProps {
   registry: Registry;
@@ -16,14 +17,15 @@ export interface BlocksPanelProps {
   disabled: boolean;
   /** A kind was chosen: add a block of it, with these values instead of the defaults when it asks for a shape. */
   onAdd: (type: string, overrides?: NewNodeOverrides) => void;
+  dropSurface?: Element | null | undefined;
   /** A card is being dragged: where the pointer is now, or `null` when the drag is over. */
-  onDragMove?: ((type: string, point: { x: number; y: number } | null) => void) | undefined;
+  onDragMove?: ((type: string, point: { x: number; y: number } | null, anchor?: { x: number; y: number }, overrides?: NewNodeOverrides, alt?: boolean) => DragPreviewBounds | void) | undefined;
   /** A card was dropped here, in screen px, with the values it carried. Not called when the drag is cancelled with Esc. */
   onDrop?:
     | ((
         type: string,
         point: { x: number; y: number },
-        input?: { alt: boolean },
+        input?: { alt: boolean; anchor?: { x: number; y: number } },
         overrides?: NewNodeOverrides,
       ) => void)
     | undefined;
@@ -32,13 +34,21 @@ export interface BlocksPanelProps {
 /** The icon of a kind: the one it names when the editor has it, or a plain box. */
 const iconFor = (name: string | undefined): IconName => (name && isIconName(name) ? name : "box");
 
+function BlockArtwork({ type, def, shape }: { type: string; def: ComponentDef; shape?: string }) {
+  const props = def.defaultProps as Record<string, unknown>;
+  if (type === "Text") return <div className={styles.dragText} style={{ color: String(props.color ?? "#111"), fontSize: Number(props.size ?? 24), fontWeight: props.bold ? 700 : 400, fontStyle: props.italic ? "italic" : "normal", textDecoration: props.underline ? "underline" : "none", justifyContent: props.align === "left" ? "flex-start" : props.align === "right" ? "flex-end" : "center" }}>{String(props.text ?? def.label)}</div>;
+  if (type === "Button") return <div className={styles.dragButton} style={{ background: String(props.fill ?? "#111"), color: String(props.textColor ?? "#fff"), borderRadius: props.shape === "pill" ? 999 : props.shape === "square" ? 0 : 8, fontSize: Number(props.size ?? 16) }}>{String(props.label ?? def.label)}</div>;
+  if (type === "Shape") return <div className={styles.dragShape} style={{ ...shapeGeometry(shape ?? String(props.shape ?? "rectangle")), background: String(props.fill ?? "#cbd5e1") }} />;
+  return <div className={styles.dragBox} style={def.canContain ? undefined : { borderStyle: "solid" }}><Icon name={iconFor(def.icon)} size={24} /><span>{def.label}</span></div>;
+}
+
 /**
  * The library of blocks: a search box and the kinds of the registry in groups, each a card that adds
  * a block when it is pressed. Which kinds there are, their groups and icons come from the registry.
  * A kind that asks for a shape (see `ComponentDef.shapes`) opens a screen of them in place of the
  * library, and leaves it again once one is chosen or the back button is pressed.
  */
-export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop }: BlocksPanelProps) {
+export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop, dropSurface }: BlocksPanelProps) {
   useRenders("blocks");
   const t = useT();
   const [query, setQuery] = useState("");
@@ -60,7 +70,7 @@ export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop }: B
   const root = useEditorState((state) => state.history.present.root);
   const permissions = usePermissions();
   const mayAddOf = (kind: string) => mayAdd(permissions, root, kind);
-  const drag = useBlockDrag({ onDragMove, onDrop }, (type) => !disabled && mayAddOf(type));
+  const drag = useBlockDrag({ onDragMove, onDrop }, (type) => !disabled && mayAddOf(type), dropSurface);
   // The library is drawn again after the screen closes, so the card takes focus once it is back.
   useEffect(() => {
     if (returnTo === null || shapesOpen !== null) return;
@@ -79,7 +89,11 @@ export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop }: B
           onClose={closeShapes}
           // A thumbnail can be dragged out of the list onto the page, like a card of the library.
           onPress={(event, choice, label) =>
-            drag.press(event, type, { label, icon }, { props: { [card.prop]: choice } })
+            drag.press(event, type, { label, icon }, {
+              source: event.currentTarget.querySelector<HTMLElement>("[data-shape-artwork]") ?? event.currentTarget,
+              preview: <BlockArtwork type={type} def={registry[type]!} shape={choice} />,
+              overrides: { props: { [card.prop]: choice } },
+            })
           }
           onPick={(choice) => {
             if (drag.wasDragged()) return;
@@ -136,7 +150,10 @@ export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop }: B
                       : (def.description ?? t("blocks.add", { name: def.label })))
                   }
                   onPointerDown={(event) =>
-                    drag.press(event, type, { label: def.label, icon: iconFor(def.icon) })
+                    drag.press(event, type, { label: def.label, icon: iconFor(def.icon) }, {
+                      source: event.currentTarget,
+                      preview: <BlockArtwork type={type} def={def} />,
+                    })
                   }
                   onClick={() => {
                     if (drag.wasDragged()) return;

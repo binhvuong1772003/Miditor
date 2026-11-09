@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, type PointerEvent, useState } from "react";
 import styles from "./ImagesPanel.module.css";
 import { useT } from "./i18n/context";
 import { Icon } from "./icons";
@@ -15,6 +15,8 @@ export interface ImagesPanelProps {
   /** The pictures of the host's library. Pressing one adds it to the page. */
   images: readonly LibraryImage[];
   onAdd: (image: LibraryImage) => void;
+  onDragStart?: (event: PointerEvent<HTMLButtonElement>, image: LibraryImage, source: HTMLImageElement) => void;
+  wasDragged?: () => boolean;
 }
 
 /**
@@ -23,7 +25,7 @@ export interface ImagesPanelProps {
  * (its title, height, background, colours and fonts) are in the panel on the right, which shows them
  * whenever no block is selected.
  */
-export function ImagesPanel({ disabled, upload, images, onAdd }: ImagesPanelProps) {
+export function ImagesPanel({ disabled, upload, images, onAdd, onDragStart, wasDragged }: ImagesPanelProps) {
   useRenders("images");
   const t = useT();
   const [query, setQuery] = useState("");
@@ -162,11 +164,19 @@ export function ImagesPanel({ disabled, upload, images, onAdd }: ImagesPanelProp
                           ? t("images.addNamed", { name: image.name })
                           : t("images.addThis")
                       }
-                      onClick={() => onAdd(image)}
+                      onClick={() => {
+                        if (wasDragged?.()) return;
+                        onAdd(image);
+                      }}
+                      onPointerDown={(event) => {
+                        const source = event.currentTarget.querySelector("img");
+                        if (source) onDragStart?.(event, image, source);
+                      }}
                     >
                       <img
                         src={image.thumb ?? image.url}
                         alt=""
+                        draggable={false}
                         loading="lazy"
                         onLoad={(event) => {
                           const { naturalWidth: w, naturalHeight: h } = event.currentTarget;

@@ -50,7 +50,8 @@ import { createApi } from "./control-api";
 import { ControlProvider } from "./control-context";
 import { attachController, type EditorController } from "./controller";
 import type { CustomFieldInput } from "./custom-field";
-import { localPoint } from "./drop-place";
+import { localPoint, placeAt } from "./drop-place";
+import type { DragAnchor, DragPreviewBounds } from "./block-drag";
 import styles from "./Editor.module.css";
 import { isEditableTarget } from "./editable";
 import { embedImage } from "./embed-image";
@@ -667,31 +668,61 @@ function EditorBody({
     );
   };
 
-  /** A card is over the page: say which block it would land in, so that block is lit once it has rested there. */
-  const dragFromLibrary = (kind: string, point: { x: number; y: number } | null) => {
-    const landing = point ? landingFor(kind, point) : undefined;
-    drop.setCandidate(landing ? landing.id : null);
+  const landingForDrop = (kind: string, point: { x: number; y: number }, alt = false) => {
+    const found = landingFor(kind, point);
+    if (!found) return undefined;
+    const pageElement = workspace ? elementOf(workspace, data.root.id) : null;
+    const lit = found.id === data.root.id || found.id === drop.committedRef.current;
+    return pageElement && (alt || !lit) ? { id: data.root.id, element: pageElement } : found;
+  };
+
+  /** Update the visible drop target and return the same placed rectangle the drop will use. */
+  const dragFromLibrary = (
+    kind: string,
+    point: { x: number; y: number } | null,
+    anchor?: DragAnchor,
+    overrides?: NewNodeOverrides,
+    alt?: boolean,
+  ): DragPreviewBounds | undefined => {
+    const found = point ? landingFor(kind, point) : undefined;
+    drop.setCandidate(found?.id ?? null);
+    if (!point || !found || onPhone || !workspace) return undefined;
+    const landing = landingForDrop(kind, point, alt);
+    if (!landing || turnOf(data.root, landing.id, frame) !== 0) return undefined;
+    const element = landing.element;
+    const screen = clientRect(element);
+    const scale = element.clientWidth ? screen.width / element.clientWidth : zoom;
+    const container = { w: element.clientWidth, h: element.clientHeight };
+    const probe = newNode(registry, kind, "drag-preview", container, overrides);
+    if (!probe) return undefined;
+    const placed = placeAt(probe, container, localPoint(point, {
+      left: screen.left,
+      top: screen.top,
+      clientLeft: element.clientLeft,
+      clientTop: element.clientTop,
+    }, scale), anchor);
+    const rect = resolveRect(boxFor(placed, frame), container);
+    return {
+      left: screen.left + (element.clientLeft + rect.x) * scale,
+      top: screen.top + (element.clientTop + rect.y) * scale,
+      width: rect.w * scale,
+      height: rect.h * scale,
+    };
   };
 
   /** A card was let go at `point`: a block of its kind is added there, centred on the pointer. */
   const dropFromLibrary = (
     kind: string,
     point: { x: number; y: number },
-    input?: { alt: boolean },
+    input?: { alt: boolean; anchor?: DragAnchor },
     overrides?: NewNodeOverrides,
   ) => {
-    const found = landingFor(kind, point);
-    if (!found) return;
-    // It lands in what is lit: the page, or a block the pointer rested on. Alt, or a pass over a block, means the page.
-    const pageElement = workspace ? elementOf(workspace, data.root.id) : null;
-    const lit = found.id === data.root.id || found.id === drop.committedRef.current;
-    const landing =
-      pageElement && (input?.alt === true || !lit)
-        ? { id: data.root.id, element: pageElement }
-        : found;
+    const landing = landingForDrop(kind, point, input?.alt);
+    if (!landing) return;
     const { id: parentId, element } = landing;
     const container = { w: element.clientWidth, h: element.clientHeight };
     const rect = clientRect(element);
+    const scale = element.clientWidth ? rect.width / element.clientWidth : zoom;
     // A parent that is turned has no simple map from the screen: the block goes in its middle.
     const at =
       turnOf(data.root, parentId, frame) === 0
@@ -704,10 +735,10 @@ function EditorBody({
               clientLeft: element.clientLeft,
               clientTop: element.clientTop,
             },
-            zoom,
+            scale,
           )
         : null;
-    documents.dropBlock({ kind, parentId, container, at, overrides });
+    documents.dropBlock({ kind, parentId, container, at, overrides, anchor: input?.anchor });
   };
 
   /**
@@ -994,6 +1025,7 @@ function EditorBody({
       onDrop: dropFromLibrary,
       onApplyTheme: documents.putTheme,
       onMoveLayer: moveLayer,
+      dropSurface: workspace,
     },
     end: {
       config,

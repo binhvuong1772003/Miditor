@@ -24,6 +24,7 @@ import { ThemesPanel } from "./ThemesPanel";
 import { usableThemes } from "./themes";
 import { fitPicture, pictureSize, uploadMessage, uploadPicture } from "./upload-image";
 import { useBlockDrag } from "./useBlockDrag";
+import type { DragAnchor, DragPreviewBounds, DragPreviewOptions } from "./block-drag";
 
 type Point = { x: number; y: number };
 
@@ -34,18 +35,19 @@ export interface StartPanelProps {
   /** Add a block of this kind, as a press on a card or a picture does. */
   onAddBlock: (kind: string, overrides?: NewNodeOverrides) => void;
   /** A card is over the page (`point`), or has left it (`null`). */
-  onDragMove: (kind: string, point: Point | null) => void;
+  onDragMove: (kind: string, point: Point | null, anchor?: DragAnchor, overrides?: NewNodeOverrides, alt?: boolean) => DragPreviewBounds | void;
   /** A card was let go at `point` on the screen. */
   onDrop: (
     kind: string,
     point: Point,
-    input?: { alt: boolean },
+    input?: { alt: boolean; anchor?: DragAnchor },
     overrides?: NewNodeOverrides,
   ) => void;
   /** Put the colours and font of a theme on the page. */
   onApplyTheme: (theme: SavedTheme) => void;
   /** A row of the Layers tool was dragged: block `id` goes into `parentId` at `index`. */
   onMoveLayer: (id: string, parentId: string, index: number) => void;
+  dropSurface?: Element | null | undefined;
 }
 
 /** The Layers tool: every block of the page as a list, to select from. */
@@ -94,9 +96,12 @@ export function LayersTool({
 }
 
 /** The Images tool: the host's library, and an upload when the host gave one. */
-export function ImagesTool({ config, onAddBlock }: Pick<StartPanelProps, "config" | "onAddBlock">) {
+export function ImagesTool({ config, onAddBlock, onDragMove, onDrop, dropSurface }: Pick<StartPanelProps, "config" | "onAddBlock" | "onDragMove" | "onDrop" | "dropSurface">) {
   const t = useT();
   const onPhone = useEditorState((state) => state.frame === "phone");
+  const root = useEditorState((state) => state.history.present.root);
+  const permissions = usePermissions();
+  const drag = useBlockDrag({ onDragMove, onDrop }, (kind) => !onPhone && mayAdd(permissions, root, kind), dropSurface);
   const chooser = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState<{ busy: boolean; error: string | null }>({
     busy: false,
@@ -144,6 +149,16 @@ export function ImagesTool({ config, onAddBlock }: Pick<StartPanelProps, "config
         disabled={onPhone}
         images={usableImages(config?.images)}
         onAdd={addLibraryImage}
+        wasDragged={drag.wasDragged}
+        onDragStart={(event, image, source) => {
+          const naturalThumb = !image.thumb || image.thumb === image.url;
+          const w = image.width || (naturalThumb ? source.naturalWidth : 0);
+          const h = image.height || (naturalThumb ? source.naturalHeight : 0);
+          const size = w && h ? fitPicture({ w, h }) : undefined;
+          const overrides: NewNodeOverrides = { props: { src: image.url, ...(image.name ? { alt: image.name } : {}) }, ...(size ? { size } : {}) };
+          const options: DragPreviewOptions = { source, overrides, preview: <img src={image.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} /> };
+          drag.press(event, "Image", { label: image.name ?? t("images.addToPage"), icon: "img" }, options);
+        }}
         upload={
           config?.uploadImage
             ? {
@@ -154,6 +169,7 @@ export function ImagesTool({ config, onAddBlock }: Pick<StartPanelProps, "config
             : undefined
         }
       />
+      {drag.ghost}
     </>
   );
 }
@@ -189,7 +205,8 @@ export function BlocksTool({
   onAddBlock,
   onDragMove,
   onDrop,
-}: Pick<StartPanelProps, "registry" | "onAddBlock" | "onDragMove" | "onDrop">) {
+  dropSurface,
+}: Pick<StartPanelProps, "registry" | "onAddBlock" | "onDragMove" | "onDrop" | "dropSurface">) {
   const onPhone = useEditorState((state) => state.frame === "phone");
   return (
     <BlocksPanel
@@ -198,6 +215,7 @@ export function BlocksTool({
       onAdd={(type, overrides) => onAddBlock(type, overrides)}
       onDragMove={onDragMove}
       onDrop={onDrop}
+      dropSurface={dropSurface}
     />
   );
 }
@@ -207,7 +225,8 @@ function HostToolContent({
   tool,
   onDragMove,
   onDrop,
-}: { tool: HostTool } & Pick<StartPanelProps, "onDragMove" | "onDrop">) {
+  dropSurface,
+}: { tool: HostTool } & Pick<StartPanelProps, "onDragMove" | "onDrop" | "dropSurface">) {
   const editor = useEditor();
   const onPhone = useEditorState((state) => state.frame === "phone");
   const root = useEditorState((state) => state.history.present.root);
@@ -215,6 +234,7 @@ function HostToolContent({
   const drag = useBlockDrag(
     { onDragMove, onDrop },
     (kind) => !onPhone && mayAdd(permissions, root, kind),
+    dropSurface,
   );
   const Panel = tool.panel;
   return (
@@ -223,7 +243,7 @@ function HostToolContent({
         editor={editor}
         label={tool.label}
         drag={{
-          press: (event, kind, label) => drag.press(event, kind, { label, icon: "box" }),
+          press: (event, kind, label, options) => drag.press(event, kind, { label, icon: "box" }, options),
           wasDragged: drag.wasDragged,
         }}
       />
@@ -254,11 +274,11 @@ const LABELS = {
 function ToolContent({ tool, ...props }: StartPanelProps & { tool: Tool }) {
   const host = usableTools(props.config?.tools).find(({ id }) => id === tool);
   if (host) {
-    return <HostToolContent tool={host} onDragMove={props.onDragMove} onDrop={props.onDrop} />;
+    return <HostToolContent tool={host} onDragMove={props.onDragMove} onDrop={props.onDrop} dropSurface={props.dropSurface} />;
   }
   if (tool === "layers")
     return <LayersTool registry={props.registry} onMoveLayer={props.onMoveLayer} />;
-  if (tool === "images") return <ImagesTool config={props.config} onAddBlock={props.onAddBlock} />;
+  if (tool === "images") return <ImagesTool config={props.config} onAddBlock={props.onAddBlock} onDragMove={props.onDragMove} onDrop={props.onDrop} dropSurface={props.dropSurface} />;
   if (tool === "themes") {
     return <ThemesTool config={props.config} onApplyTheme={props.onApplyTheme} />;
   }
@@ -268,6 +288,7 @@ function ToolContent({ tool, ...props }: StartPanelProps & { tool: Tool }) {
       onAddBlock={props.onAddBlock}
       onDragMove={props.onDragMove}
       onDrop={props.onDrop}
+      dropSurface={props.dropSurface}
     />
   );
 }

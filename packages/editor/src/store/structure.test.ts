@@ -1,10 +1,13 @@
 import {
   builtInRegistry,
+  boxFor,
   emptyPage,
+  type FreeNode,
   findNode,
   insertNode,
   newNode,
   parentOf,
+  resolveRect,
   type TreeNode,
 } from "@miditor/core";
 import fc from "fast-check";
@@ -154,6 +157,16 @@ describe("dropBlock", () => {
     expect(JSON.stringify(rootOf(next).children[0]?.position)).not.toBe(
       JSON.stringify(rootOf(placed).children[0]?.position),
     );
+  });
+
+  it("drops a block while keeping the grabbed part beneath the pointer", () => {
+    const at = { x: 200, y: 300 };
+    const anchor = { x: 0.25, y: 0.75 };
+    const next = dropBlock(START, { kind: "Text", parentId: "root", container: SIZE, at, anchor }, env);
+    const node = rootOf(next).children[0]! as FreeNode;
+    const rect = resolveRect(boxFor(node, "desktop"), SIZE);
+    expect(rect.x).toBeCloseTo(at.x - rect.w * anchor.x, 0);
+    expect(rect.y).toBeCloseTo(at.y - rect.h * anchor.y, 0);
   });
 
   it("starts the block with the props it was dropped with", () => {

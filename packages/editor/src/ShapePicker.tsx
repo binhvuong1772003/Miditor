@@ -85,7 +85,7 @@ export function ShapePicker({ name, card, onPick, onPress, onClose, disabled }: 
               onClick={() => onPick(choice)}
             >
               <span className={styles.shapeTile} aria-hidden="true">
-                <span className={styles.shapeFace} style={shapeGeometry(choice)} />
+                <span data-shape-artwork className={styles.shapeFace} style={shapeGeometry(choice)} />
               </span>
               <span className={styles.shapeName}>{label}</span>
             </button>

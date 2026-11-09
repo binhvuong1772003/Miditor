@@ -1,17 +1,20 @@
 import type { NewNodeOverrides } from "@miditor/core";
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import styles from "./BlocksPanel.module.css";
 import { Icon, type IconName } from "./icons";
+import { clientPoint, onWindows } from "./canvas/client-rect";
+import type { DragAnchor, DragPreviewBounds, DragPreviewOptions } from "./block-drag";
 
 export interface BlockDragCallbacks {
-  /** A card is being dragged: where the pointer is now, or `null` when the drag is over. */
-  onDragMove?: ((type: string, point: { x: number; y: number } | null) => void) | undefined;
+  /** A card is being dragged. Returns the exact screen rectangle it would occupy on the page. */
+  onDragMove?: ((type: string, point: { x: number; y: number } | null, anchor?: DragAnchor, overrides?: NewNodeOverrides, alt?: boolean) => DragPreviewBounds | void) | undefined;
   /** A card was dropped here, in screen px, with the values it carried. Not called when the drag is cancelled with Esc. */
   onDrop?:
     | ((
         type: string,
         point: { x: number; y: number },
-        input?: { alt: boolean },
+        input?: { alt: boolean; anchor?: DragAnchor },
         overrides?: NewNodeOverrides,
       ) => void)
     | undefined;
@@ -26,6 +29,11 @@ interface Ghost {
   icon: IconName;
   x: number;
   y: number;
+  anchor: DragAnchor;
+  preview?: ReactNode | undefined;
+  width?: number | undefined;
+  height?: number | undefined;
+  bounds?: DragPreviewBounds | undefined;
 }
 
 /**
@@ -36,6 +44,7 @@ interface Ghost {
 export function useBlockDrag(
   { onDragMove, onDrop }: BlockDragCallbacks,
   allowed: (type: string) => boolean,
+  scope?: Element | null,
 ) {
   const [ghost, setGhost] = useState<Ghost | null>(null);
   // A drag ends with a click event on the card; that click must not add a second block.
@@ -51,19 +60,36 @@ export function useBlockDrag(
     event: PointerEvent<HTMLElement>,
     type: string,
     info: { label: string; icon: IconName },
-    overrides?: NewNodeOverrides,
+    options?: DragPreviewOptions,
   ) => {
     if (!allowed(type) || event.button !== 0) return;
     // A drag that ended off the card sent no click to it, so the flag of that drag is stale.
     dragged.current = false;
-    const from = { x: event.clientX, y: event.clientY };
+    const source = options?.source ?? event.currentTarget;
+    const rect = source.getBoundingClientRect();
+    const start = clientPoint(event);
+    const anchor = {
+      x: rect.width > 0 ? Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)) : 0.5,
+      y: rect.height > 0 ? Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)) : 0.5,
+    };
+    const from = start;
     let moved = false;
     const move = (e: globalThis.PointerEvent) => {
-      if (!moved && Math.hypot(e.clientX - from.x, e.clientY - from.y) < DRAG_FROM) return;
+      const point = clientPoint(e);
+      if (!moved && Math.hypot(point.x - from.x, point.y - from.y) < DRAG_FROM) return;
       moved = true;
-      const point = { x: e.clientX, y: e.clientY };
-      setGhost({ type, ...info, ...point });
-      latest.current.onDragMove?.(type, point);
+      const bounds = latest.current.onDragMove?.(type, point, anchor, options?.overrides, e.altKey);
+      setGhost({
+        type,
+        ...info,
+        x: point.x,
+        y: point.y,
+        anchor,
+        preview: options?.preview,
+        width: rect.width,
+        height: rect.height,
+        bounds: bounds || undefined,
+      });
     };
     const end = (cancelled: boolean, e?: globalThis.PointerEvent) => {
       stop.current?.();
@@ -73,7 +99,7 @@ export function useBlockDrag(
       dragged.current = true;
       // The drop reads what is lit before the drag is told that it is over.
       if (!cancelled && e) {
-        latest.current.onDrop?.(type, { x: e.clientX, y: e.clientY }, { alt: e.altKey }, overrides);
+        latest.current.onDrop?.(type, clientPoint(e), { alt: e.altKey, anchor }, options?.overrides);
       }
       latest.current.onDragMove?.(type, null);
     };
@@ -82,15 +108,16 @@ export function useBlockDrag(
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") cancel();
     };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", cancel);
-    window.addEventListener("keydown", key);
+    const dropDocument = scope?.querySelector<HTMLIFrameElement>("iframe[title='Page']")?.contentDocument;
+    const stopMove = onWindows(dropDocument?.body ?? scope ?? null, "pointermove", move);
+    const stopPointerUp = onWindows(dropDocument?.body ?? scope ?? null, "pointerup", up);
+    const stopPointerCancel = onWindows(dropDocument?.body ?? scope ?? null, "pointercancel", cancel);
+    const stopKey = onWindows(dropDocument?.body ?? scope ?? null, "keydown", key);
     stop.current = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", cancel);
-      window.removeEventListener("keydown", key);
+      stopMove();
+      stopPointerUp();
+      stopPointerCancel();
+      stopKey();
     };
   };
 
@@ -101,12 +128,17 @@ export function useBlockDrag(
     return was;
   };
 
-  const ghostNode: ReactNode = ghost && (
+  const ghostContent = ghost && (ghost.preview ? (
+    <div aria-hidden="true" className={styles.ghostPreview} style={{ left: ghost.bounds?.left ?? ghost.x - (ghost.width ?? 0) * ghost.anchor.x, top: ghost.bounds?.top ?? ghost.y - (ghost.height ?? 0) * ghost.anchor.y, width: ghost.bounds?.width ?? ghost.width, height: ghost.bounds?.height ?? ghost.height }}>
+      {ghost.preview}
+    </div>
+  ) : (
     <div aria-hidden="true" className={styles.ghost} style={{ left: ghost.x, top: ghost.y }}>
       <Icon name={ghost.icon} size={16} />
       {ghost.label}
     </div>
-  );
+  ));
+  const ghostNode: ReactNode = ghostContent && (typeof document === "undefined" ? ghostContent : createPortal(ghostContent, document.body));
 
   return { press, wasDragged, ghost: ghostNode };
 }
