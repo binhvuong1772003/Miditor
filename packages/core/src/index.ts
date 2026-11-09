@@ -104,6 +104,7 @@ export {
   savedFrom,
   themeOf,
 } from "./styles/saved-theme";
+export { SHAPE_NAMES, type ShapeGeometry, shapeGeometry, type ShapeName } from "./styles/shape";
 export {
   colorRef,
   isColorValue,
