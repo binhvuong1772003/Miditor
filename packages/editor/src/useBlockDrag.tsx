@@ -1,3 +1,4 @@
+import type { NewNodeOverrides } from "@miditor/core";
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./BlocksPanel.module.css";
 import { Icon, type IconName } from "./icons";
@@ -5,9 +6,14 @@ import { Icon, type IconName } from "./icons";
 export interface BlockDragCallbacks {
   /** A card is being dragged: where the pointer is now, or `null` when the drag is over. */
   onDragMove?: ((type: string, point: { x: number; y: number } | null) => void) | undefined;
-  /** A card was dropped here, in screen px. Not called when the drag is cancelled with Esc. */
+  /** A card was dropped here, in screen px, with the values it carried. Not called when the drag is cancelled with Esc. */
   onDrop?:
-    | ((type: string, point: { x: number; y: number }, input?: { alt: boolean }) => void)
+    | ((
+        type: string,
+        point: { x: number; y: number },
+        input?: { alt: boolean },
+        overrides?: NewNodeOverrides,
+      ) => void)
     | undefined;
 }
 
@@ -45,6 +51,7 @@ export function useBlockDrag(
     event: PointerEvent<HTMLElement>,
     type: string,
     info: { label: string; icon: IconName },
+    overrides?: NewNodeOverrides,
   ) => {
     if (!allowed(type) || event.button !== 0) return;
     // A drag that ended off the card sent no click to it, so the flag of that drag is stale.
@@ -66,7 +73,7 @@ export function useBlockDrag(
       dragged.current = true;
       // The drop reads what is lit before the drag is told that it is over.
       if (!cancelled && e) {
-        latest.current.onDrop?.(type, { x: e.clientX, y: e.clientY }, { alt: e.altKey });
+        latest.current.onDrop?.(type, { x: e.clientX, y: e.clientY }, { alt: e.altKey }, overrides);
       }
       latest.current.onDragMove?.(type, null);
     };

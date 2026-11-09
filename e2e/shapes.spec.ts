@@ -29,6 +29,28 @@ test("the Shape card asks which shape, then adds the one chosen", async ({ page 
   await expect(content.getByRole("button", { name: "Fill colour" })).toBeVisible();
 });
 
+test("a shape dragged from the list lands on the page as that shape", async ({ page }) => {
+  await openEditor(page);
+  await page.getByRole("button", { name: "Shape", exact: true }).click();
+  const shapes = page.getByRole("group", { name: "Choose a shape for Shape" });
+  const diamond = await shapes.getByRole("button", { name: "Diamond" }).boundingBox();
+  const sheet = await surface(page).locator('[data-miditor-id="root"]').boundingBox();
+  if (!diamond || !sheet) throw new Error("the list or the page is not drawn");
+
+  await page.mouse.move(diamond.x + diamond.width / 2, diamond.y + diamond.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(sheet.x + sheet.width / 2, sheet.y + sheet.height / 2, { steps: 12 });
+  await page.mouse.up();
+
+  const layer = surface(page).locator('[data-miditor-id="n1"] [aria-hidden="true"]');
+  await expect(layer).toHaveAttribute(
+    "style",
+    /clip-path: polygon\(50% 0(px)?, 100% 50%, 50% 100%, 0(px)? 50%\)/,
+  );
+  // The list stays open, so another shape can be dragged out of it.
+  await expect(shapes).toBeVisible();
+});
+
 test("Esc closes the list of shapes without adding a block", async ({ page }) => {
   await openEditor(page);
   const before = await blocks(page).count();

@@ -156,6 +156,21 @@ describe("dropBlock", () => {
     );
   });
 
+  it("starts the block with the props it was dropped with", () => {
+    const next = dropBlock(
+      START,
+      {
+        kind: "Shape",
+        parentId: "root",
+        container: SIZE,
+        at: null,
+        overrides: { props: { shape: "crescent" } },
+      },
+      env,
+    );
+    expect(rootOf(next).children[0]?.props?.shape).toBe("crescent");
+  });
+
   it("does nothing for a kind nobody registered", () => {
     expect(
       dropBlock(START, { kind: "Nope", parentId: "root", container: SIZE, at: null }, env),

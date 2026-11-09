@@ -131,17 +131,25 @@ export function addBlock<S extends State>(
 /**
  * A card from the library let go over the block `parentId`: a block of `kind` is added there. `at` is
  * where the pointer is in that block, or nothing for a parent that is turned, which has no simple map
- * from the screen: the block then goes in its middle.
+ * from the screen: the block then goes in its middle. `overrides` give it values the card carried,
+ * such as the shape a thumbnail showed.
  */
 export function dropBlock<S extends State>(
   state: S,
-  args: { kind: string; parentId: string; container: Size; at: Point | null },
+  args: {
+    kind: string;
+    parentId: string;
+    container: Size;
+    at: Point | null;
+    /** Values the block starts with instead of the defaults, such as the shape chosen for it. */
+    overrides?: NewNodeOverrides | undefined;
+  },
   env: Env,
 ): S {
   const settled = settle(state, env);
   const root = rootOf(settled);
   const id = nextId(root);
-  const made = newNode(env.registry, args.kind, id, args.container);
+  const made = newNode(env.registry, args.kind, id, args.container, args.overrides);
   if (!made) return settled;
   const node = args.at ? placeAt(made, args.container, args.at) : made;
   return selectOnly(

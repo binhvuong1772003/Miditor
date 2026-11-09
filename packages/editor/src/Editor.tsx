@@ -678,6 +678,7 @@ function EditorBody({
     kind: string,
     point: { x: number; y: number },
     input?: { alt: boolean },
+    overrides?: NewNodeOverrides,
   ) => {
     const found = landingFor(kind, point);
     if (!found) return;
@@ -706,7 +707,7 @@ function EditorBody({
             zoom,
           )
         : null;
-    documents.dropBlock({ kind, parentId, container, at });
+    documents.dropBlock({ kind, parentId, container, at, overrides });
   };
 
   /**

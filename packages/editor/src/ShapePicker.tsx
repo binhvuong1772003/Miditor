@@ -1,4 +1,5 @@
 import { type ComponentDef, shapeGeometry } from "@miditor/core";
+import type { PointerEvent } from "react";
 import styles from "./BlocksPanel.module.css";
 import { useT } from "./i18n/context";
 import { en, type MessageKey } from "./i18n/en";
@@ -11,6 +12,8 @@ export interface ShapePickerProps {
   card: NonNullable<ComponentDef["shapes"]>;
   /** A shape was chosen. */
   onPick: (choice: string) => void;
+  /** A thumbnail was pressed: it can be dragged out of the list and dropped on the page. */
+  onPress?: ((event: PointerEvent<HTMLElement>, choice: string, label: string) => void) | undefined;
   /** The screen was left without a choice. */
   onClose: () => void;
   /** Blocks cannot be added from this screen, so every shape is off. */
@@ -31,7 +34,7 @@ const shapeName = (choice: string) => {
  * every shape drawn with the geometry the block will be drawn with, beside its name. A choice adds the
  * block and goes back; the back button and Esc go back without adding anything.
  */
-export function ShapePicker({ name, card, onPick, onClose, disabled }: ShapePickerProps) {
+export function ShapePicker({ name, card, onPick, onPress, onClose, disabled }: ShapePickerProps) {
   const t = useT();
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Esc leaves the screen from anywhere inside it
@@ -78,6 +81,7 @@ export function ShapePicker({ name, card, onPick, onClose, disabled }: ShapePick
               aria-label={label}
               title={label}
               disabled={disabled}
+              onPointerDown={(event) => onPress?.(event, choice, label)}
               onClick={() => onPick(choice)}
             >
               <span className={styles.shapeTile} aria-hidden="true">

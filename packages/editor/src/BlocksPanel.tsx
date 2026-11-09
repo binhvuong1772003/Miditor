@@ -18,9 +18,14 @@ export interface BlocksPanelProps {
   onAdd: (type: string, overrides?: NewNodeOverrides) => void;
   /** A card is being dragged: where the pointer is now, or `null` when the drag is over. */
   onDragMove?: ((type: string, point: { x: number; y: number } | null) => void) | undefined;
-  /** A card was dropped here, in screen px. Not called when the drag is cancelled with Esc. */
+  /** A card was dropped here, in screen px, with the values it carried. Not called when the drag is cancelled with Esc. */
   onDrop?:
-    | ((type: string, point: { x: number; y: number }, input?: { alt: boolean }) => void)
+    | ((
+        type: string,
+        point: { x: number; y: number },
+        input?: { alt: boolean },
+        overrides?: NewNodeOverrides,
+      ) => void)
     | undefined;
 }
 
@@ -41,6 +46,7 @@ export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop }: B
   const [shapesOpen, setShapesOpen] = useState<{
     type: string;
     name: string;
+    icon: IconName;
     card: NonNullable<ComponentDef["shapes"]>;
   } | null>(null);
   // The card of each kind, so leaving the screen hands the keyboard back to the card that opened it.
@@ -63,17 +69,26 @@ export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop }: B
   }, [returnTo, shapesOpen]);
 
   if (shapesOpen) {
+    const { type, name, icon, card } = shapesOpen;
     return (
-      <ShapePicker
-        name={shapesOpen.name}
-        card={shapesOpen.card}
-        disabled={disabled || !mayAddOf(shapesOpen.type)}
-        onClose={closeShapes}
-        onPick={(choice) => {
-          closeShapes();
-          onAdd(shapesOpen.type, { props: { [shapesOpen.card.prop]: choice } });
-        }}
-      />
+      <>
+        <ShapePicker
+          name={name}
+          card={card}
+          disabled={disabled || !mayAddOf(type)}
+          onClose={closeShapes}
+          // A thumbnail can be dragged out of the list onto the page, like a card of the library.
+          onPress={(event, choice, label) =>
+            drag.press(event, type, { label, icon }, { props: { [card.prop]: choice } })
+          }
+          onPick={(choice) => {
+            if (drag.wasDragged()) return;
+            closeShapes();
+            onAdd(type, { props: { [card.prop]: choice } });
+          }}
+        />
+        {drag.ghost}
+      </>
     );
   }
 
@@ -126,7 +141,12 @@ export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop }: B
                   onClick={() => {
                     if (drag.wasDragged()) return;
                     if (shapes) {
-                      setShapesOpen({ type, name: def.label, card: shapes });
+                      setShapesOpen({
+                        type,
+                        name: def.label,
+                        icon: iconFor(def.icon),
+                        card: shapes,
+                      });
                       return;
                     }
                     onAdd(type);
