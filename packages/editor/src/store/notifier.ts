@@ -15,6 +15,8 @@ export interface Notifier<T> {
   configure: (options: { wait: number; maxWait?: number | undefined }) => void;
   /** The page as it is now. */
   push: (value: T) => void;
+  /** Remember an unchanged snapshot so a history identity step does not notify the host twice. */
+  remember: (value: T) => void;
   /** Call now with the latest page, if one waits. */
   flush: () => void;
 }
@@ -50,6 +52,9 @@ export function createNotifier<T>(
       known = value;
       debounced?.push(value);
       onWaiting(debounced?.pending() ?? false);
+    },
+    remember(value) {
+      known = value;
     },
     flush() {
       debounced?.flush();

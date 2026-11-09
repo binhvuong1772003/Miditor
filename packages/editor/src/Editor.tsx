@@ -822,13 +822,30 @@ function EditorBody({
 
   // The control object: made once, it reads the latest render through a ref, as `useRun` does.
   const store = useStoreApi<EditorState>();
+  const flush = (): PageData => {
+    const pending = store.getState().draft;
+    if (pending) documents.editAndEndDraft((page) => withDraft(page, pending, frame, registry));
+    const page = store.getState().history.present;
+    notifier.push(page);
+    notifier.flush();
+    return page;
+  };
+  const checkpoint = (): PageData => {
+    const snapshot = documents.checkpoint();
+    notifier.remember(snapshot);
+    return snapshot;
+  };
   const latest = useRef<{
     save: typeof save;
+    flush: typeof flush;
+    checkpoint: typeof checkpoint;
     addBlockOf: typeof addBlockOf;
     fit: typeof fit;
     checkSources?: () => Promise<void>;
-  }>({ save, addBlockOf, fit });
+  }>({ save, flush, checkpoint, addBlockOf, fit });
   latest.current.save = save;
+  latest.current.flush = flush;
+  latest.current.checkpoint = checkpoint;
   latest.current.addBlockOf = addBlockOf;
   latest.current.fit = fit;
   const alive = useRef(true);
@@ -896,6 +913,8 @@ function EditorBody({
       run,
       getState: store.getState,
       save: () => latest.current.save(),
+      flush: () => latest.current.flush(),
+      checkpoint: () => latest.current.checkpoint(),
       addBlock: (kind, overrides) => latest.current.addBlockOf(kind, overrides),
       fit: () => latest.current.fit(),
       checkSources: () => latest.current.checkSources?.() ?? Promise.resolve(),

@@ -201,6 +201,19 @@ describe("documentCommands", () => {
     expect(store.getState().history.past).toHaveLength(2);
   });
 
+  it("checkpoint keeps an unchanged page as a distinct undo and redo step", () => {
+    const store = createEditorStore(start());
+    const commands = documentCommands(store, env(LIMIT));
+    const snapshot = commands.checkpoint();
+    expect(snapshot).not.toBe(page);
+    expect(snapshot).toEqual(page);
+    expect(store.getState().history.past).toEqual([page]);
+    commands.step(undo);
+    expect(store.getState().history.present).toBe(page);
+    commands.step(redo);
+    expect(store.getState().history.present).toBe(snapshot);
+  });
+
   it("tell nobody when the change leaves the page as it was", () => {
     const store = createEditorStore(start());
     const listener = vi.fn();

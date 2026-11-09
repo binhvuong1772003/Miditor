@@ -10,6 +10,10 @@ export interface EditorApi {
   redo(): boolean;
   /** @stable Save like the Save button: `true` once `onSave` has settled, `false` when it could not run. */
   save(): Promise<boolean>;
+  /** Commit a pending field draft and synchronously deliver any pending `onChange`. */
+  flush(): PageData | null;
+  /** Flush changes, then add an unchanged page snapshot as one undoable history step. */
+  checkpoint(): PageData | null;
   /** @stable Select a block by id; `false` for an id that is not in the page. */
   select(id: string): boolean;
   /** @experimental Let go of the selection. */
@@ -61,6 +65,8 @@ export type ApiDeps = {
   getState(): EditorState;
   /** The editor's own save, `false` when it cannot run. */
   save(): Promise<boolean>;
+  flush?(): PageData | null;
+  checkpoint?(): PageData | null;
   /** The editor's own add (it measures the screen). */
   addBlock(kind: string, overrides?: NewNodeOverrides): void;
   fit(): void;
@@ -90,6 +96,12 @@ export function createApi(deps: ApiDeps): EditorApi {
     undo: () => go("history.undo"),
     redo: () => go("history.redo"),
     save: async () => (live() ? await deps.save() : false),
+    flush: () => (live() ? (deps.flush?.() ?? null) : null),
+    checkpoint: () => {
+      if (!live()) return null;
+      const page = deps.flush?.() ?? null;
+      return page ? (deps.checkpoint?.() ?? page) : null;
+    },
     select: (id) => go("selection.select", id),
     clearSelection: () => go("selection.clear"),
     setFrame: (frame) => go("view.frame", frame),

@@ -202,6 +202,14 @@ export function documentCommands<S extends DocumentState & SelectionState>(
     markSaved: () => run(markSaved),
     saveWith: (make: ((page: PageData) => PageData) | null) =>
       run((state) => saveWith(state, make, env)),
+    checkpoint: () => {
+      store.setState((state) =>
+        change(state, {
+          history: commit(state.history, { ...state.history.present }, env.limit),
+        } as Partial<S>),
+      );
+      return store.getState().history.present;
+    },
   };
 }
 

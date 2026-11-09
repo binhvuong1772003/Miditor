@@ -96,6 +96,14 @@ describe("createNotifier", () => {
     expect(call).toHaveBeenCalledTimes(1);
   });
 
+  it("remembers an unchanged history snapshot without a duplicate change", () => {
+    const { notifier, call } = setup(0);
+    const snapshot = "same page";
+    notifier.remember(snapshot);
+    notifier.push(snapshot);
+    expect(call).not.toHaveBeenCalled();
+  });
+
   it("remembers the page the host has when the delay changes", () => {
     const { notifier, call } = setup();
     notifier.push("a");

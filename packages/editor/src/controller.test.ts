@@ -31,6 +31,8 @@ function stubApi() {
     undo: () => done("undo", true),
     redo: () => done("redo", true),
     save: async () => done("save", true),
+    flush: () => done("flush", null),
+    checkpoint: () => done("checkpoint", null),
     select: (id) => done(`select ${id}`, true),
     clearSelection: () => done("clearSelection", true),
     setFrame: (frame) => done(`setFrame ${frame}`, true),
@@ -61,6 +63,8 @@ describe("a controller with no editor attached", () => {
     expect(editor.select("a")).toBe(false);
     expect(editor.addBlock("Text")).toBeNull();
     expect(await editor.save()).toBe(false);
+    expect(editor.flush()).toBeNull();
+    expect(editor.checkpoint()).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
@@ -89,7 +93,17 @@ describe("a controller with an editor attached", () => {
     editor.setFrame("phone");
     expect(editor.addBlock("Text")).toBe("n1");
     expect(await editor.save()).toBe(true);
-    expect(calls).toEqual(["undo", "select b", "setFrame phone", "addBlock Text", "save"]);
+    expect(editor.flush()).toBeNull();
+    expect(editor.checkpoint()).toBeNull();
+    expect(calls).toEqual([
+      "undo",
+      "select b",
+      "setFrame phone",
+      "addBlock Text",
+      "save",
+      "flush",
+      "checkpoint",
+    ]);
   });
 
   it("refuses a second editor with an error and lets the first keep it", () => {
