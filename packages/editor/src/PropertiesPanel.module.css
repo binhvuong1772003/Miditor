@@ -512,6 +512,7 @@ select.input {
   color: var(--_muted);
   font: inherit;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 

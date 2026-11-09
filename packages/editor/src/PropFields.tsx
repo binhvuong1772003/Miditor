@@ -71,7 +71,7 @@ const wide = (name: string, field: Field) =>
   field.type === "payload" ||
   field.type === "array" ||
   field.type === "object" ||
-  (field.type === "select" && field.options.length === 3 && !isAlign(name, field));
+  (field.type === "select" && field.options.length <= 3 && !isAlign(name, field));
 
 /**
  * The fields a kind declares, by section: the ones with no `group` first, then each group in the
