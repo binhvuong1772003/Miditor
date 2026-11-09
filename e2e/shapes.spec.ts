@@ -37,3 +37,25 @@ test("Esc closes the list of shapes without adding a block", async ({ page }) =>
   await expect(shapes).toHaveCount(0);
   await expect(blocks(page)).toHaveCount(before);
 });
+
+test("Esc puts focus back on the card that opened the list", async ({ page }) => {
+  await openEditor(page);
+  const card = page.getByRole("button", { name: "Shape", exact: true });
+  await card.focus();
+  await card.press("Enter");
+  const shapes = page.getByRole("group", { name: "Choose a shape for Shape" });
+  await shapes.getByRole("button", { name: "Hexagon" }).press("Escape");
+  await expect(shapes).toHaveCount(0);
+  await expect(card).toBeFocused();
+});
+
+test("choosing a shape puts focus back on the card too", async ({ page }) => {
+  await openEditor(page);
+  const card = page.getByRole("button", { name: "Shape", exact: true });
+  await card.focus();
+  await card.press("Enter");
+  const shapes = page.getByRole("group", { name: "Choose a shape for Shape" });
+  await shapes.getByRole("button", { name: "Pill" }).press("Enter");
+  await expect(shapes).toHaveCount(0);
+  await expect(card).toBeFocused();
+});

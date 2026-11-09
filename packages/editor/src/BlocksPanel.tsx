@@ -1,5 +1,5 @@
 import { libraryOf, type NewNodeOverrides, type Registry } from "@miditor/core";
-import { Fragment, useId, useState } from "react";
+import { Fragment, useId, useRef, useState } from "react";
 import styles from "./BlocksPanel.module.css";
 import { useT } from "./i18n/context";
 import { Icon, type IconName, isIconName } from "./icons";
@@ -38,6 +38,13 @@ export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop }: B
   const [query, setQuery] = useState("");
   // The kind whose list of shapes is open; at most one at a time.
   const [shapesOpen, setShapesOpen] = useState<string | null>(null);
+  // The card of each kind, so a list that closes hands the keyboard back to the card that opened it.
+  const cards = useRef(new Map<string, HTMLButtonElement>());
+  const closeShapes = () => {
+    const open = shapesOpen;
+    setShapesOpen(null);
+    if (open) cards.current.get(open)?.focus();
+  };
   const searchId = useId();
   const groups = libraryOf(registry, query);
   const nothing = groups.length === 0;
@@ -80,6 +87,10 @@ export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop }: B
                     type="button"
                     className={styles.card}
                     disabled={off}
+                    ref={(element) => {
+                      if (element) cards.current.set(type, element);
+                      else cards.current.delete(type);
+                    }}
                     // A card that asks for a shape opens a list instead of adding; the arrow says so.
                     aria-expanded={shapes ? shapesOpen === type : undefined}
                     title={
@@ -108,9 +119,9 @@ export function BlocksPanel({ registry, disabled, onAdd, onDragMove, onDrop }: B
                       name={def.label}
                       card={shapes}
                       disabled={off}
-                      onClose={() => setShapesOpen(null)}
+                      onClose={closeShapes}
                       onPick={(choice) => {
-                        setShapesOpen(null);
+                        closeShapes();
                         onAdd(type, { props: { [shapes.prop]: choice } });
                       }}
                     />
