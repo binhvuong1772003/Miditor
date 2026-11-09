@@ -190,7 +190,7 @@ export function BlocksTool({
     <BlocksPanel
       registry={registry}
       disabled={onPhone}
-      onAdd={(type) => onAddBlock(type)}
+      onAdd={(type, overrides) => onAddBlock(type, overrides)}
       onDragMove={onDragMove}
       onDrop={onDrop}
     />

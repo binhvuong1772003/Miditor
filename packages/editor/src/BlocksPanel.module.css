@@ -103,6 +103,93 @@
   color: var(--_muted);
 }
 
+/* The shapes a kind can be added as, opened by its card in place of adding at once. */
+.picker {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--_border);
+  border-radius: var(--_radius-card);
+  background: var(--_soft);
+}
+
+.pickerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pickerClose {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.125rem;
+  border: 0;
+  border-radius: var(--_radius);
+  background: transparent;
+  color: var(--_muted);
+  cursor: pointer;
+}
+
+.pickerClose:hover {
+  background: var(--_canvas);
+  color: var(--_text);
+}
+
+.pickerClose:focus-visible {
+  outline: 2px solid var(--_focus);
+  outline-offset: 2px;
+}
+
+.pickerGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+/* One shape of the picker; the face inside carries the geometry the block will be drawn with. */
+.shape {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--_radius);
+  background: transparent;
+  color: var(--_text);
+  cursor: pointer;
+}
+
+.shape:hover:not(:disabled) {
+  border-color: var(--_border);
+  background: var(--_canvas);
+}
+
+.shape:focus-visible {
+  outline: 2px solid var(--_focus);
+  outline-offset: 2px;
+}
+
+.shape:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.shapeFace {
+  display: block;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  background: var(--_text);
+  opacity: 0.75;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card {
     transition: none;

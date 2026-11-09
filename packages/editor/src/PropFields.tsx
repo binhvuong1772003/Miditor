@@ -93,6 +93,8 @@ export function PropFields({
   const sections = new Map<string, { name: string; field: Field }[]>();
   for (const [name, field] of Object.entries(def.fields)) {
     if (field.type === "image") continue;
+    // A hidden field was chosen before the block was added (the shape of a Shape), so it is not asked again.
+    if (field.hidden) continue;
     if ((field.type === "action" || field.type === "payload") && !actions?.length) continue;
     const section = field.group ?? DEFAULT_SECTION;
     sections.set(section, [...(sections.get(section) ?? []), { name, field }]);

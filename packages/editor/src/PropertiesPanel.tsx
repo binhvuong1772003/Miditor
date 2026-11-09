@@ -168,7 +168,8 @@ export function PropertiesPanel({
   });
   const backgroundKind = fill ?? (node.styles.backgroundImage !== undefined ? "image" : "color");
   const box = isFreeNode(node) ? boxFor(node, device) : undefined;
-  const hasFields = def !== undefined && Object.values(def.fields).some((f) => f.type !== "image");
+  const hasFields =
+    def !== undefined && Object.values(def.fields).some((f) => f.type !== "image" && !f.hidden);
   const byHand = (isFreeNode(node) && node.phone !== undefined) || node.phoneProps !== undefined;
   const coordinate = (label: string, name: string, field: "x" | "y" | "w" | "h") => (
     <CoordinateField
