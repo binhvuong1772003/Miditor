@@ -110,12 +110,17 @@ export interface RenderProps {
    * (`links="inert"`) a button does nothing.
    */
   onAction?: ((action: string, payload: Payload, nodeId: string) => void) | undefined;
+  /** Host-owned interactions for individual nodes. Bound nodes become keyboard-accessible controls. */
+  nodeActions?: Readonly<Record<string, { label: string; onActivate: () => void }>> | undefined;
   /** A nonce for the style sheet of a responsive page, for a host whose content security policy asks for one. */
   styleNonce?: string | undefined;
 }
 
 /** The screen a node is drawn for: one device, or both of them at once. */
 type Screen = Device | "responsive";
+
+const interactiveDescendant =
+  "a,button,input,select,textarea,[contenteditable='true'],[role='button'],[role='link']";
 
 interface NodeProps {
   node: TreeNode;
@@ -128,6 +133,7 @@ interface NodeProps {
   theme: Theme | undefined;
   inert: boolean;
   onAction: RenderProps["onAction"];
+  nodeActions: RenderProps["nodeActions"];
   /** The page is drawn as a flow on a phone: no block in it is placed by hand for the phone. */
   auto: boolean;
   /** How big this node is on the desktop, in px, for the flow of the blocks inside it. */
@@ -205,7 +211,7 @@ function onlyOn(style: CSSProperties, screen: Device): CSSProperties {
 }
 
 function RenderNode(all: NodeProps) {
-  const { node, isRoot, screen, only, renderers, metadata, theme, inert, onAction } = all;
+  const { node, isRoot, screen, only, renderers, metadata, theme, inert, onAction, nodeActions } = all;
   const flowOn = (side: Device): PhoneFlow | undefined =>
     all.auto && side === "phone"
       ? { item: all.item, flowKids: node.children.some(isFreeNode) }
@@ -238,13 +244,36 @@ function RenderNode(all: NodeProps) {
           : styleOn(node, isRoot, device, theme, flowOn(device))),
     },
   };
+  const nodeAction = inert ? undefined : nodeActions?.[node.id];
+  const activate = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target;
+    const interactive = target instanceof Element ? target.closest(interactiveDescendant) : null;
+    if (interactive && interactive !== event.currentTarget) return;
+    event.stopPropagation();
+    nodeAction?.onActivate();
+  };
+  const activateKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    nodeAction?.onActivate();
+  };
+  const interactiveProps = nodeAction
+    ? {
+        role: "button" as const,
+        tabIndex: 0,
+        "aria-label": nodeAction.label,
+        onClick: activate,
+        onKeyDown: activateKey,
+      }
+    : {};
   // A type nobody registered stays an empty box in the same place, so the layout around it holds.
   if (!isBuiltIn(node.type)) {
     const draw =
       renderers && Object.hasOwn(renderers, node.type) ? renderers[node.type] : undefined;
-    if (!draw) return <div {...common} data-miditor-unknown="" />;
+    if (!draw) return <div {...common} {...interactiveProps} data-miditor-unknown="" />;
     return (
-      <div {...common}>
+      <div {...common} {...interactiveProps}>
         {draw({
           id: node.id,
           props,
@@ -258,10 +287,13 @@ function RenderNode(all: NodeProps) {
     );
   }
   // A text is its words: it has no blocks inside, so any in the data are not drawn.
-  if (node.type === "Text") return <div {...common}>{textOf(props)}</div>;
+  if (node.type === "Text") return <div {...common} {...interactiveProps}>{textOf(props)}</div>;
   // A button is its label, a link when it has a safe address and the screen is not an editor's.
   if (node.type === "Button") {
     const { label, href, action, payload } = buttonOf(props);
+    if (nodeAction) {
+      return <div {...common} {...interactiveProps}><span style={buttonLabelStyle}>{label}</span></div>;
+    }
     if (action && onAction && !inert) {
       return (
         <div {...common}>
@@ -276,7 +308,7 @@ function RenderNode(all: NodeProps) {
       );
     }
     return (
-      <div {...common}>
+      <div {...common} {...interactiveProps}>
         {href && !inert ? (
           <a href={href} rel="noopener noreferrer" style={buttonLabelStyle}>
             {label}
@@ -291,7 +323,7 @@ function RenderNode(all: NodeProps) {
   if (node.type === "Image") {
     const picture = imageOf(props);
     return (
-      <div {...common}>
+      <div {...common} {...interactiveProps}>
         {picture ? (
           <img src={picture.src} alt={picture.alt} draggable={false} style={imageStyle(props)} />
         ) : (
@@ -301,7 +333,7 @@ function RenderNode(all: NodeProps) {
     );
   }
   return (
-    <div {...common}>
+    <div {...common} {...interactiveProps}>
       {node.type === "Shape" && <div aria-hidden="true" style={shapeLayerStyle(props, theme)} />}
       {kids(all)}
     </div>
@@ -309,12 +341,13 @@ function RenderNode(all: NodeProps) {
 }
 
 const kids = (all: NodeProps) => {
-  const { node, screen, renderers, metadata, theme, inert, onAction, auto, size } = all;
+  const { node, screen, renderers, metadata, theme, inert, onAction, nodeActions, auto, size } = all;
   const layout = auto ? phoneFlowOf(node, size) : undefined;
   const draw = (child: TreeNode) => (
     <RenderNode
       key={child.id}
       onAction={onAction}
+      nodeActions={nodeActions}
       node={child}
       isRoot={false}
       screen={screen}
@@ -423,6 +456,7 @@ export function Render({
   links,
   responsive,
   onAction,
+  nodeActions,
   styleNonce,
 }: RenderProps) {
   const screen: Screen = responsive ? "responsive" : device === "phone" ? "phone" : "desktop";
@@ -436,6 +470,7 @@ export function Render({
       theme={data.theme}
       inert={links === "inert"}
       onAction={onAction}
+      nodeActions={nodeActions}
       auto={screen !== "desktop" && drawsPhoneFlow(data.root)}
       size={{
         w: DEVICE_WIDTH.desktop,

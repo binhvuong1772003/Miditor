@@ -59,4 +59,47 @@ describe("a button with an action", () => {
     const bad = page(button({ action: "Buy Now!" }));
     expect(renderToStaticMarkup(<Render data={bad} onAction={noop} />)).not.toContain("<button");
   });
+
+  it("lets a host binding replace the same button's link", () => {
+    const html = renderToStaticMarkup(
+      <Render data={data} nodeActions={{ b: { label: "Add to card", onActivate: noop } }} />,
+    );
+    expect(html).toContain('aria-label="Add to card"');
+    expect(html).toContain('role="button"');
+    expect(html).not.toContain("href=");
+    expect(html).not.toContain("<button");
+  });
+
+  it("gives a bound node an accessible wrapper", () => {
+    const html = renderToStaticMarkup(
+      <Render
+        data={page({ ...button({}), id: "bound" })}
+        nodeActions={{ bound: { label: "Activate card item", onActivate: noop } }}
+      />,
+    );
+    expect(html).toContain('role="button"');
+    expect(html).toContain('tabindex="0"');
+    expect(html).toContain('aria-label="Activate card item"');
+  });
+
+  it("does not bind a native input inside an actionable custom node", () => {
+    const custom = { ...button({}), id: "custom", type: "Quantity" } as TreeNode;
+    const html = renderToStaticMarkup(
+      <Render
+        data={page(custom)}
+        renderers={{ Quantity: () => <input aria-label="Quantity" /> }}
+        nodeActions={{ custom: { label: "Edit quantity", onActivate: noop } }}
+      />,
+    );
+    expect(html).toContain('role="button"');
+    expect(html).toContain('<input aria-label="Quantity"/>');
+  });
+
+  it("does not activate node bindings when links are inert", () => {
+    const html = renderToStaticMarkup(
+      <Render data={data} links="inert" nodeActions={{ b: { label: "Add", onActivate: noop } }} />,
+    );
+    expect(html).not.toContain('role="button"');
+    expect(html).not.toContain('tabindex="0"');
+  });
 });
