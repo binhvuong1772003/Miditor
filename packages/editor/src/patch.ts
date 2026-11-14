@@ -26,7 +26,8 @@ export type StylePatch =
 /** One change to the opacity or the shadow of a block. `undefined` removes it; an opacity of 100 is none. */
 export type EffectPatch =
   | { key: "opacity"; value: number | undefined }
-  | { key: "shadow"; value: Shadow | undefined };
+  | { key: "shadow"; value: Shadow | undefined }
+  | { key: "flipX"; value: boolean | undefined };
 
 /** What the panel changes besides styles: the rotation, which every free node has and never loses. */
 export type RotationPatch = { key: "rotation"; value: number };

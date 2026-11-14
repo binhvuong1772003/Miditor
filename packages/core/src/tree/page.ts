@@ -109,6 +109,7 @@ const STYLE_CHECKS: Record<string, (value: unknown) => boolean> = {
   backgroundRepeat: isBackgroundRepeat,
   opacity: isOpacity,
   shadow: isShadow,
+  flipX: (value) => value === true,
 };
 
 /** Whether `value` is a set of node styles every value of which a page may store (see `NodeStyles`). */

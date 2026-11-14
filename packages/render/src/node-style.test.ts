@@ -554,3 +554,19 @@ describe("nodeStyle, opacity and shadow", () => {
     expect(rest).toEqual(base);
   });
 });
+
+describe("nodeStyle, flipX", () => {
+  const look = (styles: Record<string, unknown>) =>
+    nodeStyle({ ...flow("Container"), styles } as TreeNode, false, "desktop");
+
+  it("mirrors with the scale property and says so in --cm-flip, so a host animation can keep the flip", () => {
+    expect(look({ flipX: true }).scale).toBe("-1 1");
+    expect((look({ flipX: true }) as Record<string, unknown>)["--cm-flip"]).toBe("-1");
+  });
+
+  it("draws no scale for a block that is not flipped, and ignores a value that is not true", () => {
+    expect(look({}).scale).toBe("none");
+    expect(look({ flipX: "yes" }).scale).toBe("none");
+    expect((look({}) as Record<string, unknown>)["--cm-flip"]).toBe("1");
+  });
+});

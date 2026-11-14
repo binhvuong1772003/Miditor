@@ -813,6 +813,16 @@ function EffectsSection({
             onDiscard={onDiscard}
           />
         </div>
+        <button
+          type="button"
+          className={styles.segButton}
+          aria-pressed={node.styles.flipX === true}
+          onClick={() =>
+            onCommit({ key: "flipX", value: node.styles.flipX === true ? undefined : true })
+          }
+        >
+          {t("props.flipX")}
+        </button>
         {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own border and spacing */}
         <div role="group" aria-label={t("props.shadow")} className={styles.seg}>
           <button

@@ -50,3 +50,12 @@ describe("applyPatch, phone page height", () => {
     });
   });
 });
+
+describe("applyPatch, flipX", () => {
+  it("stores true, and removes the key for anything else", () => {
+    const flipped = apply(node(), { key: "flipX", value: true });
+    expect(flipped.styles.flipX).toBe(true);
+    expect(apply(flipped, { key: "flipX", value: false }).styles).toEqual({});
+    expect(apply(flipped, { key: "flipX", value: undefined }).styles).toEqual({});
+  });
+});

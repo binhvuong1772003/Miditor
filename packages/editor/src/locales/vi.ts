@@ -190,6 +190,7 @@ export const vi: Messages = {
   "props.opacityHint": "Phần trăm khối hiện ra, từ 0 đến 100. Để trống là 100.",
   "props.shadow": "Đổ bóng",
   "props.shadowNone": "Không",
+  "props.flipX": "Lật ngang",
   "props.shadowSoft": "Nhẹ",
   "props.shadowMedium": "Vừa",
   "props.shadowStrong": "Đậm",

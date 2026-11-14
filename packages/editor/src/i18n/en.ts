@@ -193,6 +193,7 @@ export const en = {
   "props.opacityHint": "How much of the block shows, from 0 to 100. Leave it empty for 100.",
   "props.shadow": "Shadow",
   "props.shadowNone": "None",
+  "props.flipX": "Flip horizontally",
   "props.shadowSoft": "Soft",
   "props.shadowMedium": "Medium",
   "props.shadowStrong": "Strong",

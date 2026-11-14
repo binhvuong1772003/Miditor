@@ -94,7 +94,10 @@ function shadowOf(shadow: Shadow, theme?: Theme): string {
  * longhands makes React warn and leaves a width undeclared when one of them goes. Only values that
  * pass the strict checks reach CSS; anything else is the default.
  */
-function lookOf(styles: NodeStyles | undefined, theme?: Theme): CSSProperties {
+function lookOf(
+  styles: NodeStyles | undefined,
+  theme?: Theme,
+): CSSProperties & { "--cm-flip": string } {
   // Data comes from outside, so `styles` may be missing and a value may be anything.
   const {
     background,
@@ -107,6 +110,7 @@ function lookOf(styles: NodeStyles | undefined, theme?: Theme): CSSProperties {
     backgroundRepeat,
     opacity,
     shadow,
+    flipX,
   } = styles ?? {};
   const width = drawn(borderWidth);
   const radius = drawn(borderRadius);
@@ -123,6 +127,10 @@ function lookOf(styles: NodeStyles | undefined, theme?: Theme): CSSProperties {
     borderRadius: radius > 0 ? `${radius}px` : "0",
     opacity: isOpacity(opacity) ? Math.round(opacity) / 100 : 1,
     boxShadow: isShadow(shadow) ? shadowOf(shadow, theme) : "none",
+    // The `scale` property, not `transform`: the editor's moveable writes `transform` while a block is dragged or resized, so a flip kept there would undo itself mid-drag.
+    // A host animation on `scale` replaces this one, so the flip also goes in `--cm-flip` (-1 or 1) for the host's keyframes to multiply by.
+    scale: flipX === true ? "-1 1" : "none",
+    "--cm-flip": flipX === true ? "-1" : "1",
   };
 }
 

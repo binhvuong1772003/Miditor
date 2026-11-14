@@ -52,6 +52,8 @@ export interface NodeStyles {
   opacity?: number;
   /** One shadow behind the block, see `isShadow`. Without it, none. */
   shadow?: Shadow;
+  /** Whether the block is mirrored left to right. Only `true` is stored; without it the block is not mirrored. */
+  flipX?: true;
 }
 
 /** What every node has, whatever the way it is placed. */

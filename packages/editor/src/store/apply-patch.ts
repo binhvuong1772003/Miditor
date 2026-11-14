@@ -40,6 +40,9 @@ const withStylePatch = (node: TreeNode, patch: StylePatch): TreeNode => {
     case "shadow":
       if (patch.value !== undefined && !isShadow(patch.value)) return node;
       return withStyle(node, "shadow", patch.value);
+    case "flipX":
+      // Only `true` is stored; anything else is the block as drawn.
+      return withStyle(node, "flipX", patch.value === true ? true : undefined);
     case "backgroundImage":
       return withStyle(node, "backgroundImage", patch.value);
     case "backgroundSize":
