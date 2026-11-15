@@ -15,6 +15,7 @@ import { Icon, type IconName, isIconName } from "./icons";
 import styles from "./LayersPanel.module.css";
 import { type DropZone, type LayerPlace, placeFor, zoneAt } from "./layer-drop";
 import { ancestorIds, type LayerRow, layerRows } from "./layer-tree";
+import { layerName } from "./layers";
 import fieldStyles from "./PropertiesPanel.module.css";
 import { useRenders } from "./perf";
 
@@ -172,20 +173,20 @@ function snippetOf(node: TreeNode, registry: Registry): string | undefined {
 function announcingPlugins(
   latest: RefObject<{ root: TreeNode; registry: Registry; t: ReturnType<typeof useT> }>,
 ) {
-  const nameOf = (id: unknown) => {
+  const announced = (id: unknown) => {
     const { root, registry } = latest.current;
     const node = findNode(root, String(id));
-    return node ? (registry[node.type]?.label ?? node.type) : "";
+    return node ? layerName(node, registry) : "";
   };
   return defaultPreset.plugins.map((plugin) =>
     plugin === Accessibility
       ? Accessibility.configure({
           announcements: {
             dragstart: ({ operation }: DragStartEvent) =>
-              latest.current.t("layers.lifted", { name: nameOf(operation.source?.id) }),
+              latest.current.t("layers.lifted", { name: announced(operation.source?.id) }),
             dragover: ({ operation }: DragOverEvent) =>
               operation.target && operation.target.id !== operation.source?.id
-                ? latest.current.t("layers.over", { name: nameOf(operation.target.id) })
+                ? latest.current.t("layers.over", { name: announced(operation.target.id) })
                 : undefined,
             dragend: ({ canceled }: DragEndEvent) =>
               canceled ? latest.current.t("layers.cancelled") : undefined,
@@ -354,7 +355,7 @@ export function LayersPanel({
             const selected = node.id === selectedId || picked.includes(node.id);
             const line = {
               row,
-              name: def?.label ?? node.type,
+              name: layerName(node, registry),
               snippet: snippetOf(node, registry),
               icon: (def?.icon && isIconName(def.icon) ? def.icon : "box") as IconName,
               selected,

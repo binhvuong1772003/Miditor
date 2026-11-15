@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { nextLayer } from "./layers";
+import { builtInRegistry, type TreeNode } from "@miditor/core";
+import { layerName, nextLayer } from "./layers";
 
 describe("nextLayer", () => {
   it("is the topmost when nothing, or something that is not there, is selected", () => {
@@ -31,5 +32,21 @@ describe("nextLayer", () => {
         },
       ),
     );
+  });
+});
+
+describe("layerName", () => {
+  const node = (type: string, props: Record<string, unknown>): TreeNode =>
+    ({ id: "n1", type, props, children: [] }) as unknown as TreeNode;
+  it("is the label of the kind when the block has no name", () => {
+    expect(layerName(node("Group", {}), builtInRegistry)).toBe("Group");
+    expect(layerName(node("Group", { name: "   " }), builtInRegistry)).toBe("Group");
+    expect(layerName(node("Text", { name: "x" }), builtInRegistry)).toBe("Text");
+  });
+  it("is the name a block carries, with spaces squeezed", () => {
+    expect(layerName(node("Group", { name: "  Gift   box " }), builtInRegistry)).toBe("Gift box");
+  });
+  it("is the kind itself for a kind the registry does not have", () => {
+    expect(layerName(node("Heart", {}), builtInRegistry)).toBe("Heart");
   });
 });

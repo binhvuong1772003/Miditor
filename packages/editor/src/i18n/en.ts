@@ -319,6 +319,8 @@ export const en = {
   "kind.Image.label": "Image",
   "kind.Button.label": "Button",
   "kind.Group.label": "Group",
+  "field.Group.name": "Name",
+  "group.Layer": "Layer",
   "group.Text": "Text",
   "group.Typography": "Typography",
   "group.Content": "Content",

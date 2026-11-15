@@ -1,3 +1,5 @@
+import type { Registry, TreeNode } from "@miditor/core";
+
 /**
  * The block to select next when blocks lie over each other at one point. `stack` is what is at the
  * point, the topmost first, each block once. With nothing selected, or a selected block that is not
@@ -9,4 +11,15 @@ export function nextLayer(stack: readonly string[], current: string | null): str
   if (stack.length === 0) return undefined;
   const at = current === null ? -1 : stack.indexOf(current);
   return stack[(at + 1) % stack.length];
+}
+
+/**
+ * The name of a block in the Layers list: what its `nameProp` holds when that has words (spaces
+ * squeezed), else the label of its kind, else the kind itself for a kind the registry does not have.
+ */
+export function layerName(node: TreeNode, registry: Registry): string {
+  const def = Object.hasOwn(registry, node.type) ? registry[node.type] : undefined;
+  const given = def?.nameProp === undefined ? undefined : node.props[def.nameProp];
+  const line = typeof given === "string" ? given.replace(/\s+/g, " ").trim() : "";
+  return line === "" ? (def?.label ?? node.type) : line;
 }

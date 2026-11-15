@@ -86,6 +86,10 @@ describe("validateRegistry", () => {
     [{ inlineText: null }, { type: "Heart", key: "inlineText", code: "meta" }],
     [{ inlineText: { prop: 5 } }, { type: "Heart", key: "inlineText", code: "meta" }],
     [{ inlineText: { prop: "toString" } }, { type: "Heart", key: "inlineText", code: "meta" }],
+    [{ nameProp: "nope" }, { type: "Heart", key: "nameProp", code: "meta" }],
+    [{ nameProp: "color" }, { type: "Heart", key: "nameProp", code: "meta" }],
+    [{ nameProp: 5 }, { type: "Heart", key: "nameProp", code: "meta" }],
+    [{ nameProp: "toString" }, { type: "Heart", key: "nameProp", code: "meta" }],
     [{ description: "x".repeat(201) }, { type: "Heart", key: "description", code: "meta" }],
   ])("reports %j", (change, issue) => {
     expect(validateRegistry(with_(change))).toEqual([issue]);

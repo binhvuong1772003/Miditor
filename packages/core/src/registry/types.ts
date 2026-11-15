@@ -157,6 +157,13 @@ export interface ComponentDef {
    * ends the edit. A kind without this has no editing on the block.
    */
   inlineText?: { prop: string; multiline?: boolean };
+  /**
+   * The prop that names a block in the Layers list: the name of a `text` field of this kind. A block
+   * whose prop holds some words shows them in place of the label of its kind, so a page with many blocks
+   * of one kind ("Shape", "Shape", ...) can tell them apart ("Paper", "Header band"). Empty, or no value,
+   * falls back to the label.
+   */
+  nameProp?: string;
   /** Whether resizing keeps the width to height ratio, for a picture that must not be squashed. */
   lockRatio?: boolean;
 }

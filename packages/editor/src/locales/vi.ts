@@ -314,6 +314,8 @@ export const vi: Messages = {
   "kind.Image.label": "Ảnh",
   "kind.Button.label": "Nút",
   "kind.Group.label": "Nhóm",
+  "field.Group.name": "Tên lớp",
+  "group.Layer": "Lớp",
   "group.Text": "Văn bản",
   "group.Typography": "Kiểu chữ",
   "group.Content": "Nội dung",

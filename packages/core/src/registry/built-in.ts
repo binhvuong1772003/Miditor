@@ -169,7 +169,8 @@ export const builtInRegistry: Registry = {
     label: "Group",
     hidden: true,
     canContain: true,
-    defaultProps: {},
-    fields: {},
+    nameProp: "name",
+    defaultProps: { name: "" },
+    fields: { name: { type: "text", label: "Name", maxLength: 60, group: "Layer" } },
   },
 };

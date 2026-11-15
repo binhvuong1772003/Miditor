@@ -8,7 +8,7 @@ import { validateProps } from "./validate-props";
  * about when there is one. `name`: the kind has an empty name or is `Page`. `label`: no label to show.
  * `canContain`, `flag`: a value that is not a boolean. `size`: not a positive width and height.
  * `default`: a default prop that `validateProps` refuses. `field`: a field that can never accept a value.
- * `meta`: a `category`, `icon`, `keywords`, `description`, `inlineText` or `shapes` (the `key`) that is not what the library can use.
+ * `meta`: a `category`, `icon`, `keywords`, `description`, `inlineText`, `nameProp` or `shapes` (the `key`) that is not what the library can use.
  * `styles`: `defaultStyles` that a page could not store, or that holds a root-only style.
  */
 export interface RegistryIssue {
@@ -213,6 +213,14 @@ export function validateRegistry(registry: Registry): RegistryIssue[] {
         isObject(edit) &&
         (edit.multiline === undefined || typeof edit.multiline === "boolean");
       if (!ok) add("meta", "inlineText");
+    }
+    if (def.nameProp !== undefined) {
+      const { nameProp, fields: declared } = def;
+      const field =
+        typeof nameProp === "string" && isObject(declared) && Object.hasOwn(declared, nameProp)
+          ? declared[nameProp]
+          : undefined;
+      if (!isObject(field) || field.type !== "text") add("meta", "nameProp");
     }
     const fields = isObject(def.fields) ? def.fields : {};
     if (!isObject(def.fields)) add("field");
