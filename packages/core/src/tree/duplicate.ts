@@ -37,11 +37,14 @@ export function duplicateNode(
   root: TreeNode,
   id: string,
   options?: { shift: { x: number; y: number }; container: Container },
+  /** The ids of the copy, from `freeIds`, one for each of its nodes, the block itself first. */
+  newIds?: readonly string[],
 ): TreeNode {
   const node = findNode(root, id);
   const parent = parentOf(root, id);
   if (!node || !parent) return root;
-  const ids = freeIds(root, countNodes(node));
+  const ids = newIds ? [...newIds] : freeIds(root, countNodes(node));
+  if (ids.length < countNodes(node)) return root;
   const copyOf = (original: TreeNode): TreeNode => ({
     ...original,
     id: ids.shift() as string,

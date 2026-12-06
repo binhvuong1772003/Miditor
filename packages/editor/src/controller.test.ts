@@ -32,6 +32,7 @@ function stubApi() {
     redo: () => done("redo", true),
     save: async () => done("save", true),
     flush: () => done("flush", null),
+    applyExternal: () => done("applyExternal", true),
     checkpoint: () => done("checkpoint", null),
     select: (id) => done(`select ${id}`, true),
     clearSelection: () => done("clearSelection", true),

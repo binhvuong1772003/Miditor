@@ -53,6 +53,7 @@ import { clientRect } from "./client-rect";
 import { elementOf } from "./element-of";
 import { InFrame } from "./FrameStage";
 import { Marquee } from "./Marquee";
+import { type Peer, PeerOutlines } from "./PeerOutlines";
 import { SelectionBox } from "./SelectionBox";
 import { StagePage } from "./StagePage";
 import type { DropCommit } from "./use-drop-commit";
@@ -88,6 +89,8 @@ export interface CanvasViewProps {
   gesturing: MutableRefObject<(() => boolean) | null>;
   /** Which block a drag, from the library or on the page, would go into. */
   drop: DropCommit;
+  /** Other people on the page, whose selected blocks are outlined. */
+  peers?: readonly Peer[] | undefined;
 }
 
 /** The page and everything drawn over it; it keeps the state only the canvas needs. */
@@ -111,6 +114,7 @@ export function CanvasView({
   stageBox,
   gesturing,
   drop,
+  peers,
 }: CanvasViewProps) {
   const t = useT();
   // When the page is drawn in a frame of its own, its blocks are in the document of that frame: that is
@@ -455,8 +459,19 @@ export function CanvasView({
         onAddFirst={() => addBlockOf("Container")}
       />
       {marquee && <Marquee box={marquee} />}
+      {peers && scope && workspace && (
+        <PeerOutlines
+          peers={peers}
+          scope={scope}
+          workspace={workspace}
+          rootId={data.root.id}
+          turnOf={(id) => turnOf(data.root, id, frame)}
+          zoom={zoom}
+        />
+      )}
       {editing && editingElement && editingNode && (
         <InlineEdit
+          key={`${editing.id}:${editing.prop}`}
           element={editingElement}
           value={String(editingNode.props[editing.prop] ?? "")}
           multiline={editing.multiline}

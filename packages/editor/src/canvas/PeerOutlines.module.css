@@ -1,0 +1,28 @@
+/* What other people have selected: over the canvas, cut at its edges, never in the way of a press. */
+.layer {
+  position: fixed;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.outline {
+  position: absolute;
+  box-sizing: border-box;
+  outline: 2px solid;
+  pointer-events: none;
+}
+
+.tag {
+  position: absolute;
+  max-inline-size: 10rem;
+  padding: 1px 6px;
+  border-radius: 4px 4px 0 0;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

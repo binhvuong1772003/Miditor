@@ -8,6 +8,7 @@ import {
   type HideName,
   type Overrides,
   type PageData,
+  type Peer,
   type Permissions,
   type SaveStatus,
   useCreateEditor,
@@ -211,6 +212,8 @@ function Outside() {
   const params = new URLSearchParams(window.location.search);
   const editor = useCreateEditor();
   const [open, setOpen] = useState(!params.has("closed"));
+  // For a test to drive what has no button, such as `applyExternal`.
+  (window as unknown as { __editor?: EditorController }).__editor = editor;
   return (
     <>
       <OutsideBar editor={editor} open={open} onToggle={() => setOpen(!open)} />
@@ -231,6 +234,14 @@ function Outside() {
         ))}
     </>
   );
+}
+
+/** `?peers`: other people on the page, set by a test with `window.__setPeers`. */
+function usePeers(): readonly Peer[] | undefined {
+  const [peers, setPeers] = useState<readonly Peer[]>([]);
+  if (!new URLSearchParams(window.location.search).has("peers")) return undefined;
+  (window as unknown as { __setPeers?: (next: readonly Peer[]) => void }).__setPeers = setPeers;
+  return peers;
 }
 
 function Playground({
@@ -257,6 +268,7 @@ function Playground({
   /** The host's own layout of the parts; without it the editor draws its default one. */
   layout?: ReactNode;
 }) {
+  const peers = usePeers();
   // A demo that brings its own page (`data`) keeps the stored one out of it.
   const [page] = useState(() => data ?? openPage());
   const plain = new URLSearchParams(window.location.search).has("plain");
@@ -343,6 +355,7 @@ function Playground({
       window.setTimeout(() => setStatus("saved"), 300);
     },
     ...(reader ? { controller: reader } : {}),
+    ...(peers ? { peers } : {}),
     ...(steps ? { initialHistory: steps } : {}),
     // `?plugin` gives the editor a plugin: a bundle of overrides, hidden parts and a tool.
     ...(new URLSearchParams(window.location.search).has("plugin") ? { plugins: [demoPlugin] } : {}),

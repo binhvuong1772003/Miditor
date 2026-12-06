@@ -1,16 +1,17 @@
 import {
   boxFor,
   canInsert,
+  countNodes,
   DEVICE_WIDTH,
   duplicateNode,
   findNode,
+  freeIds,
   groupNodes,
   insertNode,
   isFreeNode,
   isPhoneAuto,
   type NewNodeOverrides,
   newNode,
-  nextId,
   type PageData,
   pasteNodes,
   type Reorder,
@@ -57,6 +58,8 @@ export function settle<S extends State>(state: S, env: Env): S {
 }
 
 const rootOf = (state: DocumentState) => state.history.present.root;
+/** The id of one new block. */
+const newId = (root: TreeNode, env: Env) => freeIds(root, 1, env.createId)[0] as string;
 const withRoot =
   (make: (root: TreeNode) => TreeNode) =>
   (page: PageData): PageData => {
@@ -106,7 +109,7 @@ export function addBlock<S extends State>(
   if (state.frame === "phone") return state;
   const settled = settle(state, env);
   const root = rootOf(settled);
-  const id = nextId(root);
+  const id = newId(root, env);
   const selected = settled.selectedId ? findNode(root, settled.selectedId) : undefined;
   const inner = selected
     ? newNode(env.registry, args.kind, id, args.inside, args.overrides)
@@ -150,7 +153,7 @@ export function dropBlock<S extends State>(
 ): S {
   const settled = settle(state, env);
   const root = rootOf(settled);
-  const id = nextId(root);
+  const id = newId(root, env);
   const made = newNode(env.registry, args.kind, id, args.container, args.overrides);
   if (!made) return settled;
   const node = args.at ? placeAt(made, args.container, args.at, args.anchor) : made;
@@ -181,24 +184,29 @@ export function duplicateSelected<S extends State>(
   const settled = settle(state, env);
   const options = { shift: { x: 16, y: 16 }, container: args.container };
   const originals = selection(settled);
-  // Each copy is made on the tree the one before left, so the ids the copies get are known now.
-  const copies: string[] = [];
+  // Each copy is made on the tree the one before left. The ids are asked once, here, so the page that
+  // is stored and the selection name the same blocks whatever `createId` answers.
+  const copies: { id: string; ids: string[] }[] = [];
   let root = rootOf(settled);
   for (const id of originals) {
-    const copy = nextId(root);
-    const next = duplicateNode(root, id, options);
-    if (next !== root) copies.push(copy);
+    const node = findNode(root, id);
+    if (!node) continue;
+    const ids = freeIds(root, countNodes(node), env.createId);
+    const next = duplicateNode(root, id, options, ids);
+    if (next !== root) copies.push({ id, ids });
     root = next;
   }
   if (copies.length === 0) return settled;
   return selectManyLast(
     edit(
       settled,
-      withRoot((tree) => originals.reduce((acc, id) => duplicateNode(acc, id, options), tree)),
+      withRoot((tree) =>
+        copies.reduce((acc, copy) => duplicateNode(acc, copy.id, options, copy.ids), tree),
+      ),
       env,
       { kind: "duplicate", originals },
     ),
-    copies,
+    copies.map((copy) => copy.ids[0] as string),
   );
 }
 
@@ -213,7 +221,7 @@ export function groupSelected<S extends State>(
   const settled = settle(state, env);
   const ids = selection(settled);
   const root = rootOf(settled);
-  const id = nextId(root);
+  const id = newId(root, env);
   const container = args.container;
   if (groupNodes(root, ids, id, container) === root) return settled;
   return selectMany(
@@ -291,22 +299,20 @@ export function pasteBlocks<S extends State>(
 ): { state: S; pasted: boolean } {
   if (state.frame === "phone") return { state, pasted: false };
   const settled = settle(state, env);
-  const done = pasteNodes(rootOf(settled), args.parentId, args.nodes, {
+  const count = args.nodes.reduce((total, node) => total + countNodes(node), 0);
+  // Asked once: the page that is stored is made again from the same ids.
+  const options = {
     shift: args.shift,
     container: args.container,
-  });
+    newIds: freeIds(rootOf(settled), count, env.createId),
+  };
+  const done = pasteNodes(rootOf(settled), args.parentId, args.nodes, options);
   if (done.ids.length === 0) return { state: settled, pasted: false };
   return {
     state: selectMany(
       edit(
         settled,
-        withRoot(
-          (tree) =>
-            pasteNodes(tree, args.parentId, args.nodes, {
-              shift: args.shift,
-              container: args.container,
-            }).root,
-        ),
+        withRoot((tree) => pasteNodes(tree, args.parentId, args.nodes, options).root),
         env,
       ),
       done.ids,

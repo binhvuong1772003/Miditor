@@ -10,6 +10,15 @@ export interface EditorApi {
   flush(): PageData | null;
   /** Flush changes, then add an unchanged page snapshot as one undoable history step. */
   checkpoint(): PageData | null;
+  /**
+   * @experimental Show a page that was changed outside the editor (another tab, a server, a person
+   * working on the same page), in place of the one shown. Neither `onChange` nor `onAction` is told of
+   * it, and it is no step: undo and redo start empty again. The selection and what is typed in a panel
+   * stay while their blocks do. A change still waiting for `onChangeDebounce` is given to `onChange`
+   * first; call `flush()` before making the page you pass, so it holds that change. `false`, and nothing
+   * changes, for a page that cannot be opened.
+   */
+  applyExternal(page: PageData): boolean;
   /** @stable Select a block by id; `false` for an id that is not in the page. */
   select(id: string): boolean;
   /** @experimental Let go of the selection. */
@@ -63,6 +72,7 @@ export type ApiDeps = {
   save(): Promise<boolean>;
   flush?(): PageData | null;
   checkpoint?(): PageData | null;
+  applyExternal?(page: PageData): boolean;
   /** The editor's own add (it measures the screen). */
   addBlock(kind: string, overrides?: NewNodeOverrides): void;
   fit(): void;

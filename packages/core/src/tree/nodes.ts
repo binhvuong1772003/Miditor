@@ -63,12 +63,32 @@ export function idsOf(root: TreeNode, into: Set<string> = new Set()): Set<string
 export const countNodes = (node: TreeNode): number =>
   1 + node.children.reduce((total, child) => total + countNodes(child), 0);
 
-/** The ids `n1`, `n2`... that no node of the tree has, in order, `count` of them. */
-export function freeIds(root: TreeNode, count: number): string[] {
+/** How often a host's `createId` is asked again before it is taken to be broken. */
+const CREATE_ID_TRIES = 100;
+
+/**
+ * `count` different ids that no node of the tree has: `n1`, `n2`... in order, or, with `createId`,
+ * what it answers, asked again for an empty or taken one. It throws when `createId` keeps answering
+ * ids that are taken.
+ */
+export function freeIds(root: TreeNode, count: number, createId?: () => string): string[] {
   const taken = idsOf(root);
   const found: string[] = [];
-  for (let n = 1; found.length < count; n++) {
-    if (!taken.has(`n${n}`)) found.push(`n${n}`);
+  if (!createId) {
+    for (let n = 1; found.length < count; n++) {
+      if (!taken.has(`n${n}`)) found.push(`n${n}`);
+    }
+    return found;
+  }
+  for (let tries = 0; found.length < count; ) {
+    const id = createId();
+    if (typeof id === "string" && id !== "" && !taken.has(id)) {
+      taken.add(id);
+      found.push(id);
+      tries = 0;
+    } else if (++tries >= CREATE_ID_TRIES) {
+      throw new Error("createId keeps answering ids that are empty or already taken");
+    }
   }
   return found;
 }

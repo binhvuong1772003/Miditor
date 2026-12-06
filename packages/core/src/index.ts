@@ -143,7 +143,9 @@ export {
 } from "./tree/migrate";
 export { NEW_BLOCK_SIZE, newBlock } from "./tree/new-block";
 export {
+  countNodes,
   findNode,
+  freeIds,
   insertNode,
   moveNode,
   nextId,

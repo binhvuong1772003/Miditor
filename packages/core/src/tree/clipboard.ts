@@ -64,6 +64,8 @@ export interface PasteOptions {
   container: Container;
   /** The place among the parent's children, as in `insertNode`; last when missing. */
   index?: number;
+  /** The ids of the copies, from `freeIds`, one for each node, in the order the nodes are walked. */
+  newIds?: readonly string[];
 }
 
 /**
@@ -77,13 +79,12 @@ export function pasteNodes(
   root: TreeNode,
   parentId: string,
   nodes: readonly TreeNode[],
-  { shift, container, index }: PasteOptions,
+  { shift, container, index, newIds }: PasteOptions,
 ): { root: TreeNode; ids: string[] } {
   if (!findNode(root, parentId) || nodes.length === 0) return { root, ids: [] };
-  const fresh = freeIds(
-    root,
-    nodes.reduce((total, node) => total + countNodes(node), 0),
-  );
+  const count = nodes.reduce((total, node) => total + countNodes(node), 0);
+  const fresh = newIds ? [...newIds] : freeIds(root, count);
+  if (fresh.length < count) return { root, ids: [] };
   const copyOf = (original: TreeNode): TreeNode => ({
     ...original,
     id: fresh.shift() as string,

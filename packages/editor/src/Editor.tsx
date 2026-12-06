@@ -39,6 +39,7 @@ import {
 } from "react";
 import type { ActionDef } from "./actions";
 import { type Appearance, appearanceVariables, schemeOf } from "./appearance";
+import { applyExternalPage } from "./apply-external";
 import { CanvasView } from "./canvas/CanvasView";
 import { clientRect, elementsAtClient, frameDocumentOf } from "./canvas/client-rect";
 import { firstAccepting } from "./canvas/drop-target";
@@ -46,6 +47,7 @@ import { elementOf } from "./canvas/element-of";
 import { frameOfElement, pageUnit } from "./canvas/frames";
 import { useDropCommit } from "./canvas/use-drop-commit";
 import { useStageSize } from "./canvas/useStageSize";
+import type { Peer } from "./canvas/PeerOutlines";
 import { createApi } from "./control-api";
 import { ControlProvider } from "./control-context";
 import { attachController, type EditorController } from "./controller";
@@ -271,6 +273,19 @@ export interface EditorProps {
    */
   historyLimit?: number;
   /**
+   * Makes the id of each new block: added, dropped, duplicated, pasted or grouped. Without it ids are
+   * `n1`, `n2`..., the first free one, which two people editing copies of one page would both take.
+   * Give ids that are unique across them, such as a random one. It is asked again when it answers an
+   * id the page already has. Experimental.
+   */
+  createId?: () => string;
+  /**
+   * Other people who have the page open: the blocks they have selected are outlined on the canvas in
+   * their colour, with their name. The editor only draws this; the host brings it, and the changes
+   * they make, with `controller.applyExternal`. Experimental.
+   */
+  peers?: readonly Peer[];
+  /**
    * The kinds of block a person can add. The editor starts with `builtInRegistry` and `components`
    * is put on top of it, so a host adds its own kinds, or replaces a built-in one, under its name.
    * `renderers` draws the kinds the host added, by name; a built-in kind is always drawn by the editor.
@@ -463,6 +478,8 @@ function EditorBody({
   appearance,
   i18n,
   historyLimit,
+  createId,
+  peers,
   config: hostConfig,
 }: EditorProviderProps) {
   useRenders("editor");
@@ -495,6 +512,7 @@ function EditorBody({
   );
   const rules = {
     ...hostRules,
+    createId,
     measurePhone: (root: TreeNode) =>
       workspaceRef.current ? measureRoot(workspaceRef.current, root) : null,
   };
@@ -835,14 +853,18 @@ function EditorBody({
     notifier.remember(snapshot);
     return snapshot;
   };
+  const applyExternal = (page: PageData): boolean =>
+    applyExternalPage(page, { store, notifier, receive: documents.receive });
   const latest = useRef<{
+    applyExternal: typeof applyExternal;
     save: typeof save;
     flush: typeof flush;
     checkpoint: typeof checkpoint;
     addBlockOf: typeof addBlockOf;
     fit: typeof fit;
     checkSources?: () => Promise<void>;
-  }>({ save, flush, checkpoint, addBlockOf, fit });
+  }>({ applyExternal, save, flush, checkpoint, addBlockOf, fit });
+  latest.current.applyExternal = applyExternal;
   latest.current.save = save;
   latest.current.flush = flush;
   latest.current.checkpoint = checkpoint;
@@ -915,6 +937,7 @@ function EditorBody({
       save: () => latest.current.save(),
       flush: () => latest.current.flush(),
       checkpoint: () => latest.current.checkpoint(),
+      applyExternal: (page) => latest.current.applyExternal(page),
       addBlock: (kind, overrides) => latest.current.addBlockOf(kind, overrides),
       fit: () => latest.current.fit(),
       checkSources: () => latest.current.checkSources?.() ?? Promise.resolve(),
@@ -1077,6 +1100,7 @@ function EditorBody({
         stageBox={stageBox}
         gesturing={gesturing}
         drop={drop}
+        peers={peers}
       />
     ),
     canvasClaim,

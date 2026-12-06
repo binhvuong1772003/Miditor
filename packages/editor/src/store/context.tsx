@@ -18,6 +18,8 @@ import { type ViewCommands, viewCommands } from "./view";
 
 /** What the host says about who may do what; read each time a command runs, so it may change. */
 export type HostRules = {
+  /** Makes the id of a new block (see `Env.createId`). */
+  createId?: Env["createId"];
   permissions?: Permissions | undefined;
   denied?: ((denial: Denial) => void) | undefined;
   /** Told after a command changed the page and was kept (see `Env.onAction`). */
@@ -102,6 +104,7 @@ export function useDocumentCommands(
   const env = useRef<Env>({ limit, registry });
   env.current.limit = limit;
   env.current.registry = registry;
+  env.current.createId = rules?.createId;
   env.current.permissions = rules?.permissions;
   env.current.denied = rules?.denied;
   env.current.onAction = rules?.onAction;
@@ -134,6 +137,7 @@ export function useRun(
   const live = useRef({ env: { limit, registry } as Env, context, hooks });
   live.current.env.limit = limit;
   live.current.env.registry = registry;
+  live.current.env.createId = rules?.createId;
   live.current.env.permissions = rules?.permissions;
   live.current.env.denied = rules?.denied;
   live.current.env.onAction = rules?.onAction;

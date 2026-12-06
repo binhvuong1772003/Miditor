@@ -6,7 +6,7 @@ import { useT } from "./i18n/context";
 export interface InlineEditProps {
   /** The block that is being edited, as `<Render>` drew it: the box and the look of the words come from it. */
   element: HTMLElement;
-  /** What is written now. */
+  /** What is written when the typing starts. A later value does not replace what is being typed. */
   value: string;
   /** Enter starts a new line; without it Enter ends the edit and no line break can be typed. */
   multiline: boolean;
@@ -53,6 +53,7 @@ export function InlineEdit({
   const t = useT();
   const field = useRef<HTMLDivElement>(null);
   const finished = useRef(false);
+  const seed = useRef(value);
   const look = (element.ownerDocument.defaultView ?? window).getComputedStyle(element);
   const box = clientRect(element);
 
@@ -60,20 +61,23 @@ export function InlineEdit({
   useLayoutEffect(() => {
     const node = field.current;
     if (!node) return;
-    node.textContent = value;
+    node.textContent = seed.current;
     node.focus();
     const range = document.createRange();
     range.selectNodeContents(node);
     const selection = window.getSelection();
     selection?.removeAllRanges();
     selection?.addRange(range);
-  }, [value]);
+  }, []);
 
   const done = () => {
     if (finished.current) return;
     finished.current = true;
     // biome-ignore lint/performance/useDomNodeTextContent: innerText keeps the line breaks that textContent loses
-    onDone(cleanEditedText(field.current?.innerText ?? "", multiline, maxLength));
+    const words = cleanEditedText(field.current?.innerText ?? "", multiline, maxLength);
+    // Nothing typed: the block keeps what it has now, which may have been changed from outside.
+    if (words === cleanEditedText(seed.current, multiline, maxLength)) onCancel();
+    else onDone(words);
   };
   const cancel = () => {
     if (finished.current) return;

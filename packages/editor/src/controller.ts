@@ -55,6 +55,7 @@ export function createEditor(): EditorController {
     save: to("save", Promise.resolve(false)),
     flush: to("flush", null),
     checkpoint: to("checkpoint", null),
+    applyExternal: to("applyExternal", false),
     select: to("select", false),
     clearSelection: to("clearSelection", false),
     setFrame: to("setFrame", false),

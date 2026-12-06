@@ -1,6 +1,6 @@
 import {
-  builtInRegistry,
   boxFor,
+  builtInRegistry,
   emptyPage,
   type FreeNode,
   findNode,
@@ -162,7 +162,11 @@ describe("dropBlock", () => {
   it("drops a block while keeping the grabbed part beneath the pointer", () => {
     const at = { x: 200, y: 300 };
     const anchor = { x: 0.25, y: 0.75 };
-    const next = dropBlock(START, { kind: "Text", parentId: "root", container: SIZE, at, anchor }, env);
+    const next = dropBlock(
+      START,
+      { kind: "Text", parentId: "root", container: SIZE, at, anchor },
+      env,
+    );
     const node = rootOf(next).children[0]! as FreeNode;
     const rect = resolveRect(boxFor(node, "desktop"), SIZE);
     expect(rect.x).toBeCloseTo(at.x - rect.w * anchor.x, 0);
@@ -413,6 +417,115 @@ describe("the selection after any commands", () => {
         }
       }),
       { numRuns: 200 },
+    );
+  });
+});
+
+describe("createId", () => {
+  const counter = (prefix = "x") => {
+    let n = 0;
+    return () => `${prefix}${++n}`;
+  };
+  const allIds = (node: TreeNode): string[] => [node.id, ...node.children.flatMap(allIds)];
+  const unique = (state: State) =>
+    expect(new Set(allIds(rootOf(state))).size).toBe(allIds(rootOf(state)).length);
+  const withIds = (createId: () => string): Env => ({ ...env, createId });
+  const at = { container: SIZE, shift: { x: 16, y: 16 } };
+
+  it("gives added and dropped blocks the ids of the host", () => {
+    const made = withIds(counter());
+    const added = addBlock(START, { kind: "Text", inside: SIZE, page: SIZE }, made);
+    expect(added.selectedId).toBe("x1");
+    const dropped = dropBlock(
+      added,
+      { kind: "Text", parentId: "root", container: SIZE, at: null },
+      made,
+    );
+    expect(dropped.selectedId).toBe("x2");
+    expect(idsOf(dropped)).toEqual(["x1", "x2"]);
+  });
+
+  it("selects the very copies it made when several blocks are duplicated", () => {
+    const state = duplicateSelected(
+      pick(withTexts(), "t1", "t2"),
+      { container: SIZE },
+      withIds(counter()),
+    );
+    const selected = [state.selectedId, ...state.picked].sort();
+    expect(selected).toEqual(["x1", "x2"]);
+    expect(idsOf(state)).toEqual(["t1", "x1", "t2", "x2", "t3"]);
+  });
+
+  it("selects the very blocks it pasted, also with what is inside them", () => {
+    const inner = newNode(builtInRegistry, "Text", "c2", SIZE) as TreeNode;
+    const box = {
+      ...(newNode(builtInRegistry, "Container", "c1", SIZE) as TreeNode),
+      children: [inner],
+    };
+    const done = pasteBlocks(
+      withTexts(1),
+      { nodes: [box], parentId: "root", ...at },
+      withIds(counter()),
+    );
+    expect(done.state.selectedId).toBe("x1");
+    expect(findNode(rootOf(done.state), "x1")?.children.map((child) => child.id)).toEqual(["x2"]);
+  });
+
+  it("names a new group with an id of the host", () => {
+    const state = groupSelected(
+      pick(withTexts(), "t1", "t2"),
+      { container: SIZE },
+      withIds(counter()),
+    );
+    expect(state.selectedId).toBe("x1");
+    expect(findNode(rootOf(state), "x1")).toBeDefined();
+  });
+
+  it("asks again when the id is taken", () => {
+    const answers = ["t1", "root", "", "fresh"];
+    const state = addBlock(
+      withTexts(1),
+      { kind: "Text", inside: SIZE, page: SIZE },
+      withIds(() => answers.shift() ?? "no"),
+    );
+    expect(state.selectedId).toBe("fresh");
+    unique(state);
+  });
+
+  it("says so when the generator never gives a new id", () => {
+    expect(() =>
+      addBlock(
+        withTexts(1),
+        { kind: "Text", inside: SIZE, page: SIZE },
+        withIds(() => "t1"),
+      ),
+    ).toThrow(/createId/);
+  });
+
+  it("keeps ids apart over any run of adds, copies, pastes and groups", () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.constantFrom("add", "copy", "paste", "group"), { maxLength: 12 }),
+        (steps) => {
+          const made = withIds(counter());
+          let state = withTexts(2);
+          for (const step of steps) {
+            if (step === "add")
+              state = addBlock(state, { kind: "Text", inside: SIZE, page: SIZE }, made);
+            if (step === "copy") state = duplicateSelected(state, { container: SIZE }, made);
+            if (step === "paste") {
+              const node = newNode(builtInRegistry, "Text", "t1", SIZE) as TreeNode;
+              state = pasteBlocks(state, { nodes: [node], parentId: "root", ...at }, made).state;
+            }
+            if (step === "group") {
+              const [a, b] = idsOf(state);
+              if (a && b) state = groupSelected(pick(state, a, b), { container: SIZE }, made);
+            }
+            unique(state);
+            if (state.selectedId) expect(findNode(rootOf(state), state.selectedId)).toBeDefined();
+          }
+        },
+      ),
     );
   });
 });

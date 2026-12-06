@@ -1,10 +1,10 @@
-import type { PageData, Registry, TreeNode } from "@miditor/core";
+import { findNode, type PageData, type Registry, type TreeNode } from "@miditor/core";
 import { amend, commit, createHistory, type History } from "../history";
 import type { Measured } from "../phone-freeze";
 import { change } from "./change";
 import type { EditorStore } from "./create-editor-store";
 import { type Denial, guard, type Intent, type Permissions } from "./permissions";
-import { afterStep } from "./selection";
+import { afterStep, reconcile } from "./selection";
 import type { DocumentState, Draft, SelectionState } from "./state";
 
 /** What a change of the page was: the name of the command that made it. @experimental */
@@ -53,6 +53,8 @@ export interface EditorAction {
 export type Env = {
   limit: unknown;
   registry: Registry;
+  /** Makes the id of a new block (see the `createId` prop). Without it, `n1`, `n2`... */
+  createId?: (() => string) | undefined;
   /** What the host lets people do. Without it nothing is asked. */
   permissions?: Permissions | undefined;
   /** Told when a change is refused. */
@@ -166,6 +168,24 @@ export function step<S extends DocumentState & SelectionState>(
   return afterStep(change(state, { history, draft: null } as Partial<S>), history.present.root);
 }
 
+/**
+ * A page that was changed outside the editor, in place of the one shown. It is no step, and the steps
+ * there were are forgotten: each is a whole page without the outside change, so undo would take it
+ * back. The selection, and what is typed in a panel, stay while their blocks do. A page that counted
+ * as saved still does. Not asked of the permissions: nobody here made the change.
+ */
+export function receive<S extends DocumentState & SelectionState>(state: S, page: PageData): S {
+  const { history, savedPage, draft } = state;
+  return reconcile(
+    change(state, {
+      history: createHistory(page),
+      savedPage: history.present === savedPage ? page : savedPage,
+      draft: draft && findNode(page.root, draft.id) ? draft : null,
+    } as Partial<S>),
+    page.root,
+  );
+}
+
 /** The page as it is now counts as saved. */
 export const markSaved = <S extends DocumentState>(state: S): S =>
   change(state, { savedPage: state.history.present } as Partial<S>);
@@ -200,6 +220,8 @@ export function documentCommands<S extends DocumentState & SelectionState>(
     step: (move: (history: History<PageData>) => History<PageData>) =>
       run((state) => step(state, move)),
     markSaved: () => run(markSaved),
+    // Not through `run`: it is no command of this editor, so `onAction` is told nothing.
+    receive: (page: PageData) => store.setState((state) => receive(state, page)),
     saveWith: (make: ((page: PageData) => PageData) | null) =>
       run((state) => saveWith(state, make, env)),
     checkpoint: () => {
