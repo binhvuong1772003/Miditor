@@ -15,7 +15,7 @@ import {
   type Theme,
   type TreeNode,
 } from "@miditor/core";
-import { Fragment, type KeyboardEvent, useEffect, useId, useState } from "react";
+import { Fragment, type KeyboardEvent, useId, useState } from "react";
 import { AlignSection } from "./AlignSection";
 import type { ActionDef } from "./actions";
 import { BackgroundFields } from "./BackgroundFields";
@@ -34,6 +34,7 @@ import { useRenders } from "./perf";
 import { Lock, useMay } from "./permissions-context";
 import { Section } from "./Section";
 import type { UploadImage } from "./upload-image";
+import { useTypedText } from "./use-typed-text";
 
 export type { PanelPatch, StylePatch } from "./patch";
 
@@ -245,6 +246,8 @@ export function PropertiesPanel({
             <Fragment key="design">
               {hasFields && def && (
                 <PropFields
+                  // What is typed for one width is never stored for the other.
+                  key={device}
                   def={def}
                   props={propsFor(node, device)}
                   theme={theme}
@@ -499,18 +502,12 @@ function useTextField<T>(
   read: (text: string) => Reading<T>,
   { onPreview, onCommit, onDiscard }: Pick<FieldProps<T>, "onPreview" | "onCommit" | "onDiscard">,
 ) {
-  const [text, setText] = useState(show(stored));
+  const typing = useTypedText(show(stored));
+  const { text } = typing;
   const [invalid, setInvalid] = useState(false);
 
-  // When the stored value changes (a change was committed), show it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `show` only formats `stored`
-  useEffect(() => {
-    setText(show(stored));
-    setInvalid(false);
-  }, [stored]);
-
   const revert = () => {
-    setText(show(stored));
+    typing.drop();
     setInvalid(false);
     onDiscard();
   };
@@ -523,14 +520,14 @@ function useTextField<T>(
       return false;
     }
     setInvalid(false);
-    setText(show(value));
+    typing.drop();
     if (value === stored) onDiscard();
     else onCommit(value);
     return true;
   };
 
   const typed = (next: string) => {
-    setText(next);
+    typing.type(next);
     setInvalid(false);
     const value = read(next);
     // A text that is not (yet) a value shows what is stored.
@@ -545,15 +542,11 @@ function useTextField<T>(
 
   const leave = () => {
     // Leaving the field applies a value that is typed, and drops text that is not one.
-    const value = read(text);
-    if (value !== null && value === stored) {
-      setText(show(value));
-      return;
-    }
+    if (!typing.changed) return revert();
     if (!apply()) revert();
   };
 
-  return { text, setText, invalid, setInvalid, typed, keys, leave };
+  return { text, invalid, typed, keys, leave };
 }
 
 function ColourField({

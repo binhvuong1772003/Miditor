@@ -1,8 +1,9 @@
 import { isImageUrl, MAX_DESCRIPTION, MAX_TITLE, type PageMeta } from "@miditor/core";
-import { type ChangeEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, type KeyboardEvent, useRef, useState } from "react";
 import { useT } from "./i18n/context";
 import styles from "./PropertiesPanel.module.css";
 import { type UploadImage, uploadMessage, uploadPicture } from "./upload-image";
+import { useTypedText } from "./use-typed-text";
 
 export interface PageInfoFieldsProps {
   meta: PageMeta | undefined;
@@ -138,17 +139,17 @@ function TextField({
   onCommit: (value: string | undefined) => void;
 }) {
   const shown = stored ?? "";
-  const [text, setText] = useState(shown);
-  // Undo and redo change the stored value from outside: the typed text starts again from it.
-  useEffect(() => setText(shown), [shown]);
+  const typing = useTypedText(shown);
+  const { text } = typing;
   const commit = () => {
+    typing.drop();
     const next = text.trim();
-    if (next === shown) return setText(shown);
-    if (next !== "" && accept && !accept(next)) return setText(shown);
+    if (!typing.changed || next === shown) return;
+    if (next !== "" && accept && !accept(next)) return;
     onCommit(next === "" ? undefined : next);
   };
   const keys = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    if (event.key === "Escape") setText(shown);
+    if (event.key === "Escape") typing.drop();
     if (event.key === "Enter" && (!multiline || event.metaKey || event.ctrlKey)) {
       event.preventDefault();
       commit();
@@ -164,7 +165,7 @@ function TextField({
         rows={3}
         value={text}
         {...(max !== undefined ? { maxLength: max } : {})}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => typing.type(event.target.value)}
         onBlur={commit}
         onKeyDown={keys}
       />
@@ -179,7 +180,7 @@ function TextField({
         placeholder={placeholder}
         spellCheck={false}
         {...(max !== undefined ? { maxLength: max } : {})}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => typing.type(event.target.value)}
         onBlur={commit}
         onKeyDown={keys}
       />

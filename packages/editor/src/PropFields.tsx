@@ -8,7 +8,7 @@ import {
   type Theme,
   validateProps,
 } from "@miditor/core";
-import { type CSSProperties, type KeyboardEvent, useEffect, useState } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import type { ActionDef, ActionParam } from "./actions";
 import { ColourPopover } from "./ColourPopover";
 import { CustomField, type CustomFieldInput } from "./custom-field";
@@ -21,6 +21,7 @@ import { ValueInput } from "./nested-fields";
 import { OverrideSlot } from "./overrides";
 import styles from "./PropertiesPanel.module.css";
 import { Section } from "./Section";
+import { useTypedText } from "./use-typed-text";
 
 export interface PropFieldsProps {
   def: ComponentDef;
@@ -118,16 +119,12 @@ export function PropFields({
           }
           const { name, field } = cell;
           const stored = storedOf(def, props, name);
-          // A new key when the stored value changes (undo, redo), so the typed text starts again from it.
-          // The details keep theirs: each value there follows the stored one itself, so focus stays while typing.
+          // A new key when the stored value changes (undo, redo), so what a control holds starts again from it.
+          // Words, numbers and links keep theirs: those follow the stored value themselves and never lose what
+          // is being typed. So do the details and a host input, which keep their own state.
           return (
             <div
-              // A host input keeps its own state, so it is not made again when its value changes.
-              key={
-                field.type === "payload" || field.type === "custom"
-                  ? name
-                  : `${name}:${JSON.stringify(stored)}`
-              }
+              key={KEEPS.has(field.type) ? name : `${name}:${JSON.stringify(stored)}`}
               className={`${styles.stack} ${wide(name, field) ? styles.span2 : ""}`}
             >
               <OverrideSlot
@@ -182,6 +179,9 @@ export function PropFields({
     </Section>
   ));
 }
+
+/** The kinds of field that are not made again when their stored value changes. */
+const KEEPS: ReadonlySet<Field["type"]> = new Set(["text", "number", "link", "payload", "custom"]);
 
 type Named = { name: string; field: Field };
 
@@ -287,19 +287,19 @@ function PropField({
 }: PropFieldProps) {
   const t = useT();
   const shown = stored === undefined ? "" : String(stored);
-  const [text, setText] = useState(shown);
-  /** Stores `value` when the kind accepts it; otherwise the field goes back to what is stored. */
+  const typing = useTypedText(shown);
+  const { text } = typing;
+  /** Stores `value` when the kind accepts it. */
   const apply = (value: JsonValue) => {
-    if (value === stored) return;
-    if (validateProps(def, { [name]: value }).length > 0) {
-      setText(shown);
-      return;
-    }
+    if (value === stored || validateProps(def, { [name]: value }).length > 0) return;
     onChange(name, value);
   };
-  const applyText = () => apply(field.type === "number" ? Number(text) : text);
+  const applyText = () => {
+    typing.drop();
+    if (typing.changed) apply(field.type === "number" ? Number(text) : text);
+  };
   const keys = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    if (event.key === "Escape") setText(shown);
+    if (event.key === "Escape") typing.drop();
     // Enter ends a line of words that has one line; in a box of lines it takes Ctrl or Cmd.
     if (
       event.key === "Enter" &&
@@ -444,7 +444,7 @@ function PropField({
         rows={3}
         value={text}
         {...(field.maxLength !== undefined ? { maxLength: field.maxLength } : {})}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => typing.type(event.target.value)}
         onBlur={applyText}
         onKeyDown={keys}
       />
@@ -461,7 +461,7 @@ function PropField({
           ? { maxLength: field.maxLength }
           : {})}
         {...(field.type === "link" ? { placeholder: "https://…", spellCheck: false } : {})}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => typing.type(event.target.value)}
         onBlur={applyText}
         onKeyDown={keys}
       />
@@ -515,9 +515,8 @@ function PayloadParam({
   onChange: (value: string | number | boolean | undefined) => void;
 }) {
   const shown = value === undefined ? "" : String(value);
-  const [text, setText] = useState(shown);
-  // Undo, redo and a new action change the stored value from outside: the typed text starts again from it.
-  useEffect(() => setText(shown), [shown]);
+  const typing = useTypedText(shown);
+  const { text } = typing;
   if (param.type === "boolean") {
     return (
       <button
@@ -531,13 +530,14 @@ function PayloadParam({
     );
   }
   const commit = () => {
+    typing.drop();
+    if (!typing.changed) return;
     const trimmed = text.trim();
     if (trimmed === "") return onChange(undefined);
     if (param.type === "number") {
       const number = Number(trimmed);
-      return Number.isFinite(number)
-        ? onChange(number)
-        : setText(value === undefined ? "" : String(value));
+      if (Number.isFinite(number)) onChange(number);
+      return;
     }
     onChange(trimmed.slice(0, MAX_PAYLOAD_TEXT));
   };
@@ -548,7 +548,7 @@ function PayloadParam({
         type={param.type === "number" ? "number" : "text"}
         value={text}
         maxLength={MAX_PAYLOAD_TEXT}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => typing.type(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => event.key === "Enter" && commit()}
       />

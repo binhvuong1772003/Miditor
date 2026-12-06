@@ -1,7 +1,8 @@
 import { clampPageHeight, MAX_PAGE_HEIGHT, MIN_PAGE_HEIGHT } from "@miditor/core";
-import { type KeyboardEvent, useEffect, useState } from "react";
+import type { KeyboardEvent } from "react";
 import { useT } from "./i18n/context";
 import styles from "./PropertiesPanel.module.css";
+import { useTypedText } from "./use-typed-text";
 
 export interface PageHeightFieldProps {
   /** The height that was set, or `undefined` when the page has none. */
@@ -21,18 +22,18 @@ export interface PageHeightFieldProps {
 export function PageHeightField({ stored, drawn, floor, onChange }: PageHeightFieldProps) {
   const t = useT();
   const shown = String(stored ?? Math.round(drawn));
-  const [text, setText] = useState(shown);
-  // Undo and a drag of the edge change the height from outside: the typed text starts again from it.
-  useEffect(() => setText(shown), [shown]);
+  const typing = useTypedText(shown);
+  const { text } = typing;
   const commit = () => {
+    typing.drop();
+    // Typing the height already shown still sets it: it turns an automatic height into a chosen one.
+    if (!typing.touched) return;
     const next = clampPageHeight(Number(text), floor);
-    if (text.trim() === "" || next === undefined) return setText(shown);
-    setText(String(next));
-    if (next !== stored) onChange(next);
+    if (text.trim() !== "" && next !== undefined && next !== stored) onChange(next);
   };
   const keys = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") commit();
-    if (event.key === "Escape") setText(shown);
+    if (event.key === "Escape") typing.drop();
   };
   return (
     <div className={styles.grid2}>
@@ -47,7 +48,7 @@ export function PageHeightField({ stored, drawn, floor, onChange }: PageHeightFi
           min={MIN_PAGE_HEIGHT}
           max={MAX_PAGE_HEIGHT}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => typing.type(event.target.value)}
           onBlur={commit}
           onKeyDown={keys}
         />

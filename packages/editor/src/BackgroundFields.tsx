@@ -13,6 +13,7 @@ import type { MessageKey } from "./i18n/en";
 import styles from "./PropertiesPanel.module.css";
 import type { BackgroundPatch } from "./patch";
 import { type UploadImage, uploadMessage, uploadPicture } from "./upload-image";
+import { useTypedText } from "./use-typed-text";
 
 export type { BackgroundPatch } from "./patch";
 
@@ -169,18 +170,22 @@ function AddressInput({
   const t = useT();
   const id = useId();
   const errorId = useId();
-  const [text, setText] = useState(address ?? "");
+  const typing = useTypedText(address ?? "");
+  const { text } = typing;
   const [invalid, setInvalid] = useState(false);
   const apply = () => {
     const next = text.trim();
-    if (next === (address ?? "")) {
+    if (!typing.changed || next === (address ?? "")) {
+      typing.drop();
       setInvalid(false);
       return;
     }
     if (next === "") {
+      typing.drop();
       setInvalid(false);
       onChange(undefined);
     } else if (isImageUrl(next)) {
+      typing.drop();
       setInvalid(false);
       onChange(next);
     } else {
@@ -190,7 +195,7 @@ function AddressInput({
   const keys = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") apply();
     if (event.key === "Escape") {
-      setText(address ?? "");
+      typing.drop();
       setInvalid(false);
     }
   };
@@ -207,7 +212,7 @@ function AddressInput({
         autoComplete="off"
         aria-invalid={invalid}
         aria-describedby={invalid ? errorId : undefined}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => typing.type(event.target.value)}
         onBlur={apply}
         onKeyDown={keys}
       />
