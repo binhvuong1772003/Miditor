@@ -18,6 +18,7 @@ import {
 import { Fragment, type KeyboardEvent, useId, useState } from "react";
 import { AlignSection } from "./AlignSection";
 import type { ActionDef } from "./actions";
+import { useAdvanced } from "./advanced";
 import { BackgroundFields } from "./BackgroundFields";
 import { ColourPopover } from "./ColourPopover";
 import type { CustomFieldInput } from "./custom-field";
@@ -117,6 +118,7 @@ export function PropertiesPanel({
   useRenders("properties");
   const t = useT();
   const [tab, setTab] = useState<Tab>(initialTab);
+  const moves = useAdvanced();
   const hideAlign = useHidden("props.align");
   const hideAnchors = useHidden("props.anchors");
   const hidePhone = useHidden("props.phone");
@@ -180,6 +182,87 @@ export function PropertiesPanel({
       onCommit={(value) => value !== undefined && onRect(field, value)}
     />
   );
+
+  const backgroundSection = (
+    <Section
+      id="props.background"
+      title={t("background.title")}
+      actions={
+        // biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own border and spacing
+        <div
+          role="group"
+          aria-label={t("props.fillKind")}
+          className={`${styles.tabs} ${styles.mini}`}
+        >
+          {(
+            [
+              ["color", t("props.fillColour")],
+              ["image", t("props.fillImage")],
+            ] as const
+          ).map(([id, name]) => (
+            <button
+              key={id}
+              type="button"
+              className={styles.tab}
+              aria-pressed={backgroundKind === id}
+              onClick={() => setFill(id)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      {backgroundKind === "color" ? (
+        <ColourField
+          label={t("props.fill")}
+          noneLabel={t("props.noFill")}
+          hint={t("props.fillHint")}
+          {...colour("background")}
+        />
+      ) : (
+        <BackgroundFields
+          styles={node.styles}
+          uploadImage={uploadImage}
+          onChange={(patch) => onCommit(patch)}
+        />
+      )}
+    </Section>
+  );
+  const borderSection = (
+    <Section id="props.border" title={t("props.border")}>
+      <div className={styles.grid2}>
+        <LengthField
+          label={t("props.borderWidth")}
+          hint={t("props.borderWidthHint")}
+          {...length("borderWidth")}
+        />
+        <LengthField
+          label={t("props.borderRadius")}
+          hint={t("props.borderRadiusHint")}
+          {...length("borderRadius")}
+        />
+        <div className={styles.span2}>
+          <ColourField
+            label={t("props.fillColour")}
+            noneLabel={t("props.noBorderColour")}
+            hint={t("props.borderColourHint")}
+            {...colour("borderColor")}
+          />
+        </div>
+      </div>
+    </Section>
+  );
+  const effectsSection = (
+    <EffectsSection
+      node={node}
+      theme={theme}
+      onPreview={onPreview}
+      onCommit={onCommit}
+      onDiscard={onDiscard}
+    />
+  );
+  const moved = (name: string) => moves?.has(name) ?? false;
 
   return (
     <div className={styles.content}>
@@ -259,82 +342,29 @@ export function PropertiesPanel({
                   onChange={(name, value) => onCommit({ key: "prop", name, value })}
                 />
               )}
-              <Section
-                id="props.background"
-                title={t("background.title")}
-                actions={
-                  // biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own border and spacing
-                  <div
-                    role="group"
-                    aria-label={t("props.fillKind")}
-                    className={`${styles.tabs} ${styles.mini}`}
-                  >
-                    {(
-                      [
-                        ["color", t("props.fillColour")],
-                        ["image", t("props.fillImage")],
-                      ] as const
-                    ).map(([id, name]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        className={styles.tab}
-                        aria-pressed={backgroundKind === id}
-                        onClick={() => setFill(id)}
-                      >
-                        {name}
-                      </button>
-                    ))}
-                  </div>
-                }
-              >
-                {backgroundKind === "color" ? (
-                  <ColourField
-                    label={t("props.fill")}
-                    noneLabel={t("props.noFill")}
-                    hint={t("props.fillHint")}
-                    {...colour("background")}
-                  />
-                ) : (
-                  <BackgroundFields
-                    styles={node.styles}
-                    uploadImage={uploadImage}
-                    onChange={(patch) => onCommit(patch)}
-                  />
-                )}
-              </Section>
-              <Section id="props.border" title={t("props.border")}>
-                <div className={styles.grid2}>
-                  <LengthField
-                    label={t("props.borderWidth")}
-                    hint={t("props.borderWidthHint")}
-                    {...length("borderWidth")}
-                  />
-                  <LengthField
-                    label={t("props.borderRadius")}
-                    hint={t("props.borderRadiusHint")}
-                    {...length("borderRadius")}
-                  />
-                  <div className={styles.span2}>
-                    <ColourField
-                      label={t("props.fillColour")}
-                      noneLabel={t("props.noBorderColour")}
-                      hint={t("props.borderColourHint")}
-                      {...colour("borderColor")}
-                    />
-                  </div>
-                </div>
-              </Section>
-              <EffectsSection
-                node={node}
-                theme={theme}
-                onPreview={onPreview}
-                onCommit={onCommit}
-                onDiscard={onDiscard}
-              />
+              {!moved("props.background") && backgroundSection}
+              {!moved("props.border") && borderSection}
+              {!moved("props.effects") && effectsSection}
             </Fragment>
           ) : (
             <Fragment key="advanced">
+              {moves && hasFields && def && (
+                <PropFields
+                  def={def}
+                  props={propsFor(node, device)}
+                  theme={theme}
+                  actions={actions}
+                  fonts={fonts}
+                  customFields={customFields}
+                  sources={sources}
+                  nodeId={node.id}
+                  tab="advanced"
+                  onChange={(name, value) => onCommit({ key: "prop", name, value })}
+                />
+              )}
+              {moved("props.background") && backgroundSection}
+              {moved("props.border") && borderSection}
+              {moved("props.effects") && effectsSection}
               {isFreeNode(node) && box && (
                 <>
                   {onAlign && onDistribute && !hideAlign && (

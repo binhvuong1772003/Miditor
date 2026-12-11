@@ -10,6 +10,7 @@ import {
 } from "@miditor/core";
 import type { CSSProperties, KeyboardEvent } from "react";
 import type { ActionDef, ActionParam } from "./actions";
+import { useAdvanced } from "./advanced";
 import { ColourPopover } from "./ColourPopover";
 import { CustomField, type CustomFieldInput } from "./custom-field";
 import type { AskedSource } from "./external-field";
@@ -41,6 +42,8 @@ export interface PropFieldsProps {
   sources?: Readonly<Record<string, AskedSource>> | undefined;
   /** The selected block, which a host's `field` override is told. */
   nodeId: string;
+  /** Which tab these sections are drawn for: the host may have moved some to Advanced. */
+  tab?: "design" | "advanced";
 }
 
 /** The heading of the fields that name no section. */
@@ -89,8 +92,10 @@ export function PropFields({
   customFields,
   sources,
   nodeId,
+  tab = "design",
 }: PropFieldsProps) {
   const t = useT();
+  const advanced = useAdvanced();
   const sections = new Map<string, { name: string; field: Field }[]>();
   for (const [name, field] of Object.entries(def.fields)) {
     if (field.type === "image") continue;
@@ -101,9 +106,9 @@ export function PropFields({
     sections.set(section, [...(sections.get(section) ?? []), { name, field }]);
   }
   // The section of fields with no group comes first, whatever the order of the registry.
-  const ordered = [...sections.entries()].sort(
-    ([a], [b]) => Number(b === DEFAULT_SECTION) - Number(a === DEFAULT_SECTION),
-  );
+  const ordered = [...sections.entries()]
+    .filter(([section]) => (advanced?.has(`fields.${section}`) ?? false) === (tab === "advanced"))
+    .sort(([a], [b]) => Number(b === DEFAULT_SECTION) - Number(a === DEFAULT_SECTION));
   return ordered.map(([section, fields]) => (
     <Section key={section} id={`fields.${section}`} title={t.or(`group.${section}`, section)}>
       <div className={styles.grid2}>

@@ -234,6 +234,13 @@ export interface EditorProps {
    */
   hide?: readonly HideName[];
   /**
+   * Sections of a block's Design tab to show under Advanced instead, by name: `props.background`,
+   * `props.border`, `props.effects`, and `fields.<group>` for a group of the fields a kind declares
+   * (`fields.Content` for the fields with no group). A name that matches no section is ignored.
+   * @experimental
+   */
+  advanced?: readonly string[];
+  /**
    * What people may do, each a boolean or a function of the block (`canEdit`, `canDelete`,
    * `canDuplicate`, `canDrag`, `canAdd`). A change that is refused is refused whatever way it was
    * asked for: a button, a key, a drag, a paste, or a call of the control API. This stops the editor;
@@ -472,6 +479,7 @@ function EditorBody({
   children,
   overrides,
   hide,
+  advanced,
   permissions,
   onDenied,
   onAction,
@@ -1108,7 +1116,7 @@ function EditorBody({
 
   return (
     <ControlProvider api={api}>
-      <HostContexts overrides={overrides} hide={hide}>
+      <HostContexts overrides={overrides} hide={hide} advanced={advanced}>
         <PermissionsContext.Provider value={permissions}>
           <TContext.Provider value={t}>
             <IconsContext.Provider value={icons}>

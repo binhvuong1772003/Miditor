@@ -123,9 +123,11 @@ export function applyContextMenu(
 export function HostContexts({
   overrides,
   hide,
+  advanced,
   children,
 }: {
   overrides: Overrides | undefined;
   hide: readonly HideName[] | undefined;
+  advanced?: readonly string[] | undefined;
   children: ReactNode;
 }): ReactElement;
