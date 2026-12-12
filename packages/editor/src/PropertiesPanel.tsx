@@ -18,7 +18,7 @@ import {
 import { Fragment, type KeyboardEvent, useId, useState } from "react";
 import { AlignSection } from "./AlignSection";
 import type { ActionDef } from "./actions";
-import { useAdvanced } from "./advanced";
+import { usePlacement } from "./advanced";
 import { BackgroundFields } from "./BackgroundFields";
 import { ColourPopover } from "./ColourPopover";
 import type { CustomFieldInput } from "./custom-field";
@@ -29,7 +29,7 @@ import { useT } from "./i18n/context";
 import type { MessageKey } from "./i18n/en";
 import { Icon } from "./icons";
 import styles from "./PropertiesPanel.module.css";
-import { PropFields } from "./PropFields";
+import { DEFAULT_SECTION, PropFields } from "./PropFields";
 import type { PanelPatch } from "./patch";
 import { useRenders } from "./perf";
 import { Lock, useMay } from "./permissions-context";
@@ -62,8 +62,8 @@ export interface PropertiesPanelProps {
   onAlign?: ((to: AlignTo) => void) | undefined;
   /** Spread three or more selected blocks so the gaps between them are equal. */
   onDistribute?: ((axis: "x" | "y") => void) | undefined;
-  /** The tab shown first (for tests). */
-  initialTab?: Tab | undefined;
+  /** The tab shown first (for tests): `design`, `advanced` or a host tab id. */
+  initialTab?: string | undefined;
   /** What a button can do, for its Action field. */
   actions?: readonly ActionDef[] | undefined;
   /** The inputs the host draws for its `custom` fields, by kind. */
@@ -84,13 +84,11 @@ export interface PropertiesPanelProps {
   onRect: (field: "x" | "y" | "w" | "h", value: number) => void;
 }
 
-/** The kinds of the kit's tabs: the content and look of a block, and where and how it sits. */
-type Tab = "design" | "advanced";
-
 /**
  * The properties of the selected block in two tabs. Design is what the block says and how it looks:
  * the fields its kind declares, its fill, its picture and its border. Advanced is where it sits: its
- * position and size, its anchors, the phone, and the facts a developer asks for.
+ * position and size, its anchors, the phone, and the facts a developer asks for. A host may add tabs
+ * of its own between the two and say which sections go there.
  */
 export function PropertiesPanel({
   node,
@@ -117,15 +115,16 @@ export function PropertiesPanel({
 }: PropertiesPanelProps) {
   useRenders("properties");
   const t = useT();
-  const [tab, setTab] = useState<Tab>(initialTab);
-  const moves = useAdvanced();
+  const [picked, setTab] = useState<string>(initialTab);
+  const { tabs: hostTabs, placeOf } = usePlacement();
+  const tab = picked === "advanced" || hostTabs.some((t) => t.id === picked) ? picked : "design";
   const hideAlign = useHidden("props.align");
   const hideAnchors = useHidden("props.anchors");
   const hidePhone = useHidden("props.phone");
   // Whether the background is a colour or a picture; it starts as what the block has.
   const [fill, setFill] = useState<"color" | "image" | null>(null);
   const tabsId = useId();
-  // Design is what `canEdit` governs; Advanced is where the block sits, which `canDrag` governs.
+  // Design and a host's tabs are what `canEdit` governs; Advanced is where the block sits, which `canDrag` governs.
   const mayEdit = useMay("canEdit", node);
   const mayDrag = useMay("canDrag", node);
   if (node && selectedCount > 1 && onAlign && onDistribute) {
@@ -262,7 +261,45 @@ export function PropertiesPanel({
       onDiscard={onDiscard}
     />
   );
-  const moved = (name: string) => moves?.has(name) ?? false;
+  const here = (name: string) => placeOf(name) === tab;
+  const tabList: { id: string; name: string }[] = [
+    { id: "design", name: t("props.tabDesign") },
+    ...hostTabs.map((host) => ({ id: host.id, name: host.label })),
+    { id: "advanced", name: t("props.tabAdvanced") },
+  ];
+  // A host's tab may have nothing for this kind of block: it stays, so the tab bar does not jump.
+  const nothingHere =
+    !["props.background", "props.border", "props.effects"].some(here) &&
+    !Object.entries(def?.fields ?? {}).some(
+      ([, field]) =>
+        field.type !== "image" &&
+        !field.hidden &&
+        ((field.type !== "action" && field.type !== "payload") || !!actions?.length) &&
+        here(`fields.${field.group ?? DEFAULT_SECTION}`),
+    );
+  const fieldsHere = hasFields && def && (
+    <PropFields
+      // What is typed for one width is never stored for the other.
+      key={device}
+      def={def}
+      props={propsFor(node, device)}
+      theme={theme}
+      actions={actions}
+      fonts={fonts}
+      customFields={customFields}
+      sources={sources}
+      nodeId={node.id}
+      tab={tab}
+      onChange={(name, value) => onCommit({ key: "prop", name, value })}
+    />
+  );
+  const paintHere = (
+    <>
+      {here("props.background") && backgroundSection}
+      {here("props.border") && borderSection}
+      {here("props.effects") && effectsSection}
+    </>
+  );
 
   return (
     <div className={styles.content}>
@@ -277,7 +314,7 @@ export function PropertiesPanel({
           aria-label={t("panel.properties")}
           className={styles.tabs}
           onKeyDown={(event) => {
-            const names: Tab[] = ["design", "advanced"];
+            const names = tabList.map(({ id }) => id);
             const at = names.indexOf(tab);
             const next =
               event.key === "ArrowRight"
@@ -295,12 +332,7 @@ export function PropertiesPanel({
             document.getElementById(`${tabsId}-${next}`)?.focus();
           }}
         >
-          {(
-            [
-              ["design", t("props.tabDesign")],
-              ["advanced", t("props.tabAdvanced")],
-            ] as const
-          ).map(([id, name]) => (
+          {tabList.map(({ id, name }) => (
             <button
               key={id}
               type="button"
@@ -323,48 +355,20 @@ export function PropertiesPanel({
         aria-labelledby={`${tabsId}-${tab}`}
         className={styles.tabpanel}
       >
-        <Lock locked={tab === "design" ? !mayEdit : !mayDrag}>
-          {tab === "design" ? (
+        <Lock locked={tab === "advanced" ? !mayDrag : !mayEdit}>
+          {tab !== "advanced" ? (
             // A key per tab, so a section of one tab never takes over the open or shut state of another's.
-            <Fragment key="design">
-              {hasFields && def && (
-                <PropFields
-                  // What is typed for one width is never stored for the other.
-                  key={device}
-                  def={def}
-                  props={propsFor(node, device)}
-                  theme={theme}
-                  actions={actions}
-                  fonts={fonts}
-                  customFields={customFields}
-                  sources={sources}
-                  nodeId={node.id}
-                  onChange={(name, value) => onCommit({ key: "prop", name, value })}
-                />
+            <Fragment key={tab}>
+              {fieldsHere}
+              {paintHere}
+              {tab !== "design" && nothingHere && (
+                <p className={styles.tabEmpty}>{t("props.tabEmpty")}</p>
               )}
-              {!moved("props.background") && backgroundSection}
-              {!moved("props.border") && borderSection}
-              {!moved("props.effects") && effectsSection}
             </Fragment>
           ) : (
             <Fragment key="advanced">
-              {moves && hasFields && def && (
-                <PropFields
-                  def={def}
-                  props={propsFor(node, device)}
-                  theme={theme}
-                  actions={actions}
-                  fonts={fonts}
-                  customFields={customFields}
-                  sources={sources}
-                  nodeId={node.id}
-                  tab="advanced"
-                  onChange={(name, value) => onCommit({ key: "prop", name, value })}
-                />
-              )}
-              {moved("props.background") && backgroundSection}
-              {moved("props.border") && borderSection}
-              {moved("props.effects") && effectsSection}
+              {fieldsHere}
+              {paintHere}
               {isFreeNode(node) && box && (
                 <>
                   {onAlign && onDistribute && !hideAlign && (

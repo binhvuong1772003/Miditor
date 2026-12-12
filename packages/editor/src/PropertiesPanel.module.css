@@ -601,3 +601,10 @@ select.input {
   outline: 2px solid var(--_focus);
   outline-offset: 2px;
 }
+
+/* What a host's tab says for a block that has nothing in it. */
+.tabEmpty {
+  margin: 0;
+  padding: 1rem;
+  color: var(--_muted);
+}

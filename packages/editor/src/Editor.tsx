@@ -38,22 +38,23 @@ import {
   useState,
 } from "react";
 import type { ActionDef } from "./actions";
+import type { HostTab } from "./advanced";
 import { type Appearance, appearanceVariables, schemeOf } from "./appearance";
 import { applyExternalPage } from "./apply-external";
+import type { DragAnchor, DragPreviewBounds } from "./block-drag";
 import { CanvasView } from "./canvas/CanvasView";
 import { clientRect, elementsAtClient, frameDocumentOf } from "./canvas/client-rect";
 import { firstAccepting } from "./canvas/drop-target";
 import { elementOf } from "./canvas/element-of";
 import { frameOfElement, pageUnit } from "./canvas/frames";
+import type { Peer } from "./canvas/PeerOutlines";
 import { useDropCommit } from "./canvas/use-drop-commit";
 import { useStageSize } from "./canvas/useStageSize";
-import type { Peer } from "./canvas/PeerOutlines";
 import { createApi } from "./control-api";
 import { ControlProvider } from "./control-context";
 import { attachController, type EditorController } from "./controller";
 import type { CustomFieldInput } from "./custom-field";
 import { localPoint, placeAt } from "./drop-place";
-import type { DragAnchor, DragPreviewBounds } from "./block-drag";
 import styles from "./Editor.module.css";
 import { isEditableTarget } from "./editable";
 import { embedImage } from "./embed-image";
@@ -240,6 +241,13 @@ export interface EditorProps {
    * @experimental
    */
   advanced?: readonly string[];
+  /**
+   * Tabs of your own for a block's panel, drawn between Design and Advanced, each with the sections it
+   * shows (named as in `advanced`). A section named here and in `advanced` goes to your tab. Keep the
+   * list stable between renders.
+   * @experimental
+   */
+  tabs?: readonly HostTab[];
   /**
    * What people may do, each a boolean or a function of the block (`canEdit`, `canDelete`,
    * `canDuplicate`, `canDrag`, `canAdd`). A change that is refused is refused whatever way it was
@@ -480,6 +488,7 @@ function EditorBody({
   overrides,
   hide,
   advanced,
+  tabs,
   permissions,
   onDenied,
   onAction,
@@ -721,12 +730,21 @@ function EditorBody({
     const container = { w: element.clientWidth, h: element.clientHeight };
     const probe = newNode(registry, kind, "drag-preview", container, overrides);
     if (!probe) return undefined;
-    const placed = placeAt(probe, container, localPoint(point, {
-      left: screen.left,
-      top: screen.top,
-      clientLeft: element.clientLeft,
-      clientTop: element.clientTop,
-    }, scale), anchor);
+    const placed = placeAt(
+      probe,
+      container,
+      localPoint(
+        point,
+        {
+          left: screen.left,
+          top: screen.top,
+          clientLeft: element.clientLeft,
+          clientTop: element.clientTop,
+        },
+        scale,
+      ),
+      anchor,
+    );
     const rect = resolveRect(boxFor(placed, frame), container);
     return {
       left: screen.left + (element.clientLeft + rect.x) * scale,
@@ -1116,7 +1134,7 @@ function EditorBody({
 
   return (
     <ControlProvider api={api}>
-      <HostContexts overrides={overrides} hide={hide} advanced={advanced}>
+      <HostContexts overrides={overrides} hide={hide} advanced={advanced} tabs={tabs}>
         <PermissionsContext.Provider value={permissions}>
           <TContext.Provider value={t}>
             <IconsContext.Provider value={icons}>

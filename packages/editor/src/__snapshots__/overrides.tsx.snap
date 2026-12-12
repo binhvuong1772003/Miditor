@@ -124,10 +124,12 @@ export function HostContexts({
   overrides,
   hide,
   advanced,
+  tabs,
   children,
 }: {
   overrides: Overrides | undefined;
   hide: readonly HideName[] | undefined;
   advanced?: readonly string[] | undefined;
+  tabs?: readonly HostTab[] | undefined;
   children: ReactNode;
 }): ReactElement;

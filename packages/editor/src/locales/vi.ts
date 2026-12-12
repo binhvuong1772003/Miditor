@@ -179,6 +179,7 @@ export const vi: Messages = {
   "props.unknownKind": "Loại khối không xác định",
   "props.tabDesign": "Thiết kế",
   "props.tabAdvanced": "Nâng cao",
+  "props.tabEmpty": "Khối này không có gì để chỉnh ở đây.",
   "props.fillKind": "Loại nền",
   "props.fillColour": "Màu",
   "props.fillImage": "Ảnh",

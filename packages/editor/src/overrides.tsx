@@ -8,7 +8,7 @@ import {
   type ReactNode,
   useContext,
 } from "react";
-import { AdvancedProvider } from "./advanced";
+import { type HostTab, PlacementProvider } from "./advanced";
 import type { ContextMenuItem } from "./ContextMenu";
 import type { EditorApi } from "./control-api";
 import { ApiContext } from "./control-context";
@@ -193,17 +193,21 @@ export function HostContexts({
   overrides,
   hide,
   advanced,
+  tabs,
   children,
 }: {
   overrides: Overrides | undefined;
   hide: readonly HideName[] | undefined;
   advanced?: readonly string[] | undefined;
+  tabs?: readonly HostTab[] | undefined;
   children: ReactNode;
 }): ReactElement {
   return (
     <OverridesContext.Provider value={overrides}>
       <HideProvider hide={hide}>
-        <AdvancedProvider advanced={advanced}>{children}</AdvancedProvider>
+        <PlacementProvider advanced={advanced} tabs={tabs}>
+          {children}
+        </PlacementProvider>
       </HideProvider>
     </OverridesContext.Provider>
   );

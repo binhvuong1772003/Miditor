@@ -182,6 +182,7 @@ export const en = {
   "props.unknownKind": "Unknown kind of block",
   "props.tabDesign": "Design",
   "props.tabAdvanced": "Advanced",
+  "props.tabEmpty": "Nothing to set here for this block.",
   "props.fillKind": "Kind of background",
   "props.fillColour": "Colour",
   "props.fillImage": "Image",
