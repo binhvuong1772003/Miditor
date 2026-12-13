@@ -43,7 +43,7 @@ import { type Appearance, appearanceVariables, schemeOf } from "./appearance";
 import { applyExternalPage } from "./apply-external";
 import type { DragAnchor, DragPreviewBounds } from "./block-drag";
 import { CanvasView } from "./canvas/CanvasView";
-import { clientRect, elementsAtClient, frameDocumentOf } from "./canvas/client-rect";
+import { clientPoint, clientRect, elementsAtClient, frameDocumentOf } from "./canvas/client-rect";
 import { firstAccepting } from "./canvas/drop-target";
 import { elementOf } from "./canvas/element-of";
 import { frameOfElement, pageUnit } from "./canvas/frames";
@@ -54,7 +54,7 @@ import { createApi } from "./control-api";
 import { ControlProvider } from "./control-context";
 import { attachController, type EditorController } from "./controller";
 import type { CustomFieldInput } from "./custom-field";
-import { localPoint, placeAt } from "./drop-place";
+import { fitsInside, localPoint, placeAt, shiftTo } from "./drop-place";
 import styles from "./Editor.module.css";
 import { isEditableTarget } from "./editable";
 import { embedImage } from "./embed-image";
@@ -982,14 +982,17 @@ function EditorBody({
    * The selected blocks go on the clipboard, as text that only this editor reads. It is the browser's
    * own copy event, so no permission is needed and it works between tabs. A field keeps its own copy.
    */
-  // How many times the text on the clipboard was pasted in a row, so each paste steps further.
-  const pasted = useRef({ text: "", times: 0 });
+  // How many times the text on the clipboard was pasted in a row, so each paste steps further, and
+  // where the pointer was then: a paste somewhere else starts again from the pointer.
+  const pasted = useRef({ text: "", times: 0, at: "" });
+  // Where the pointer was last, on the screen: a paste goes there when that is on the canvas.
+  const pointer = useRef<{ x: number; y: number } | null>(null);
   const copySelected = (event: ClipboardEvent) => {
     if (isEditableTarget(event.target) || !selectedId) return;
     const nodes = copyNodes(data.root, [selectedId, ...picked]);
     if (nodes.length === 0) return;
     event.clipboardData.setData("text/plain", clipboardText(nodes));
-    pasted.current = { text: "", times: 0 };
+    pasted.current = { text: "", times: 0, at: "" };
     event.preventDefault();
   };
 
@@ -1001,9 +1004,41 @@ function EditorBody({
   };
 
   /**
-   * The blocks on the clipboard are pasted next to the selected one, in its parent, a little down and
-   * to the right, and selected. Text that is not ours, or has a kind or props the registry refuses, is
-   * left to the browser. A page that is being edited for the phone does not take new blocks.
+   * The block under the pointer that can hold `nodes` and is bigger than they are, the page when
+   * there is no other. Nothing when the pointer is off the canvas.
+   */
+  const landingForPaste = (nodes: TreeNode[]) => {
+    const point = pointer.current;
+    const [first] = nodes;
+    if (!point || !workspace || !first) return undefined;
+    // What is on top at that place has to be the canvas, not a panel or a menu over it.
+    const top = document.elementsFromPoint?.(point.x, point.y)[0];
+    if (!top || !workspace.contains(top)) return undefined;
+    const surface = frameDocumentOf(workspace);
+    const scope = surface ? surface.body : workspace;
+    // The copied ids may still be on the page, so the question is asked of a block with a free one.
+    const probe = { ...first, id: "paste-probe", children: [] };
+    const found = firstAccepting(
+      elementsAtClient(surface ?? document, point.x, point.y).filter((element) =>
+        scope.contains(element),
+      ),
+      (id, element) =>
+        id !== data.root.id &&
+        turnOf(data.root, id, frame) === 0 &&
+        fitsInside(nodes, { w: element.clientWidth, h: element.clientHeight }) &&
+        canInsert(registry, data.root, id, probe),
+    );
+    const page = elementOf(workspace, data.root.id);
+    const landing = found ?? (page ? { id: data.root.id, element: page } : undefined);
+    return landing && { ...landing, point };
+  };
+
+  /**
+   * The blocks on the clipboard are pasted where the pointer is, their middle under it, in the block
+   * there that can hold them, and selected. With the pointer off the canvas they go next to the
+   * selected one, in its parent, a little down and to the right. Text that is not ours, or has a kind
+   * or props the registry refuses, is left to the browser. A page that is being edited for the phone
+   * does not take new blocks.
    */
   const pasteBlocks = (event: ClipboardEvent) => {
     if (onPhone || isEditableTarget(event.target) || !workspace) return;
@@ -1017,15 +1052,38 @@ function EditorBody({
     if (validatePage(registry, holder).length > 0) return;
     event.preventDefault();
     documents.settleDraft();
-    const parent = (selectedId ? parentOf(data.root, selectedId) : undefined) ?? data.root;
-    const element = elementOf(workspace, parent.id);
-    if (!element) return;
+    const landing = landingForPaste(nodes);
+    const beside = () => {
+      const parent = (selectedId ? parentOf(data.root, selectedId) : undefined) ?? data.root;
+      const element = elementOf(workspace, parent.id);
+      return element ? { id: parent.id, element } : undefined;
+    };
+    const target = landing ?? beside();
+    if (!target) return;
+    const { element } = target;
     const container = { w: element.clientWidth, h: element.clientHeight };
-    // The same text pasted again goes another step further down and to the right.
-    const times = pasted.current.text === text ? pasted.current.times + 1 : 1;
-    const shift = { x: 16 * times, y: 16 * times };
-    if (documents.pasteBlocks({ nodes, parentId: parent.id, container, shift })) {
-      pasted.current = { text, times };
+    // The same text pasted again at the same place goes another step further down and to the right.
+    const at = landing ? `${landing.point.x},${landing.point.y}` : "";
+    const times =
+      pasted.current.text === text && pasted.current.at === at ? pasted.current.times + 1 : 1;
+    let shift = { x: 16 * times, y: 16 * times };
+    if (landing) {
+      const rect = clientRect(element);
+      const local = localPoint(
+        landing.point,
+        {
+          left: rect.left,
+          top: rect.top,
+          clientLeft: element.clientLeft,
+          clientTop: element.clientTop,
+        },
+        element.clientWidth ? rect.width / element.clientWidth : zoom,
+      );
+      const step = 16 * (times - 1);
+      shift = shiftTo(nodes, container, { x: local.x + step, y: local.y + step }) ?? shift;
+    }
+    if (documents.pasteBlocks({ nodes, parentId: target.id, container, shift })) {
+      pasted.current = { text, times, at };
     }
   };
 
@@ -1154,6 +1212,9 @@ function EditorBody({
                     onCopy={copySelected}
                     onCut={cutSelected}
                     onPaste={pasteBlocks}
+                    onPointerMove={(event) => {
+                      pointer.current = clientPoint(event);
+                    }}
                     onKeyDown={(event) => {
                       // A row of Layers is lifted: its keys are the lift's, not the page's.
                       if (

@@ -1,7 +1,7 @@
-import { newBlock, resolveRect } from "@miditor/core";
+import { type FreeNode, newBlock, resolveRect, type TreeNode } from "@miditor/core";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { localPoint, placeAt } from "./drop-place";
+import { fitsInside, localPoint, placeAt, shiftTo } from "./drop-place";
 
 const container = { w: 800, h: 600 };
 const block = newBlock("a", container, { w: 160, h: 44 });
@@ -101,5 +101,44 @@ describe("localPoint", () => {
     const box = { left: 100, top: 50, clientLeft: 1, clientTop: 1 };
     expect(localPoint({ x: 200, y: 150 }, box, 0.5)).toEqual({ x: 199, y: 199 });
     expect(localPoint({ x: 200, y: 150 }, box, 2)).toEqual({ x: 49, y: 49 });
+  });
+});
+
+describe("shiftTo", () => {
+  const free = (id: string, x: number, y: number): FreeNode => {
+    const made = newBlock(id, container, { w: 100, h: 50 });
+    return {
+      ...made,
+      position: {
+        ...made.position,
+        x: { anchor: "start" as const, offset: x },
+        y: { anchor: "start" as const, offset: y },
+      },
+    };
+  };
+
+  it("puts the middle of the blocks, taken together, at the point", () => {
+    // They cover 0..300 by 0..150 together, so their middle is (150, 75).
+    const nodes = [free("a", 0, 0), free("b", 200, 100)];
+    expect(shiftTo(nodes, container, { x: 400, y: 300 })).toEqual({ x: 250, y: 225 });
+  });
+
+  it("keeps them inside the container", () => {
+    const nodes = [free("a", 20, 30)];
+    expect(shiftTo(nodes, container, { x: 0, y: 0 })).toEqual({ x: -20, y: -30 });
+    expect(shiftTo(nodes, container, { x: 5000, y: 5000 })).toEqual({ x: 680, y: 520 });
+  });
+
+  it("gives nothing when no block is placed freely", () => {
+    const flow = { ...free("a", 0, 0), position: { mode: "flow" } } as TreeNode;
+    expect(shiftTo([flow], container, { x: 1, y: 1 })).toBeUndefined();
+  });
+
+  it("takes blocks into a box only when they are smaller than it, together", () => {
+    const one = [free("a", 0, 0)];
+    expect(fitsInside(one, { w: 101, h: 51 })).toBe(true);
+    // A box as big as the block is a copy of it, or looks like one: not a place to put it.
+    expect(fitsInside(one, { w: 100, h: 50 })).toBe(false);
+    expect(fitsInside([free("a", 0, 0), free("b", 200, 100)], { w: 250, h: 400 })).toBe(false);
   });
 });
