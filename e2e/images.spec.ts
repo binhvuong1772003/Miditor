@@ -51,3 +51,20 @@ test("a picture uploaded from a file is added as an Image block", async ({ page 
   const saved = await storedPage(page, (stored) => nodeIn(stored.root, "n1") !== undefined);
   expect(String(nodeIn(saved.root, "n1")?.props.src)).toMatch(/^data:image\//);
 });
+
+test("with `addUploadedImage: false` an upload only joins the library, also on a phone", async ({
+  page,
+}) => {
+  await openEditor(page, "&keepupload");
+  await openTool(page, "Images");
+  const before = await blocks(page).count();
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("button", { name: "Upload image" }).click(),
+  ]);
+  await chooser.setFiles({ name: "dot.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.getByRole("button", { name: "Add dot.png" })).toBeVisible();
+  await expect(blocks(page)).toHaveCount(before);
+  await page.getByRole("button", { name: "Phone" }).click();
+  await expect(page.getByRole("button", { name: "Upload image" })).toBeEnabled();
+});

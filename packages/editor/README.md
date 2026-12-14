@@ -846,7 +846,9 @@ The panel has a search box, an Images tab and a Folders tab (only when some pict
 Pictures keep their own shapes in the list. Search looks in the name, folder and tags and ignores
 accents (`hoa` finds `Hòa`). A picture without `width` and `height` settles into place as it loads.
 The editor keeps no list: after an upload, add the new picture to your list in `uploadImage` and
-pass the list again. A row with an address that cannot be drawn, or one used twice, is left out and
+pass the list again. An upload from the panel also adds the picture to the page; with
+`config.addUploadedImage: false` it only calls `uploadImage`, and the person places the picture from the
+list. A row with an address that cannot be drawn, or one used twice, is left out and
 named in the console; other fields of a database row are ignored.
 
 ## Layers

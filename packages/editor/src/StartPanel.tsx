@@ -123,6 +123,10 @@ export function ImagesTool({ config, onAddBlock, onDragMove, onDrop, dropSurface
       setAdding({ busy: false, error: uploadMessage(t, result) });
       return;
     }
+    if (config?.addUploadedImage === false) {
+      setAdding({ busy: false, error: null });
+      return;
+    }
     const natural = await pictureSize(result.url);
     const size = natural && fitPicture(natural);
     latestAdd.current("Image", { props: { src: result.url }, ...(size ? { size } : {}) });
@@ -162,6 +166,8 @@ export function ImagesTool({ config, onAddBlock, onDragMove, onDrop, dropSurface
         upload={
           config?.uploadImage
             ? {
+                // Blocks cannot be added on the phone screen; an upload that adds none can still run.
+                disabled: onPhone && config.addUploadedImage !== false,
                 busy: adding.busy,
                 error: adding.error,
                 onChoose: () => chooser.current?.click(),

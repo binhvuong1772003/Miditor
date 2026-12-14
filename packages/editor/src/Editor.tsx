@@ -307,12 +307,15 @@ export interface EditorProps {
    * `uploadImage` adds an Upload image button to the Images panel: it is called with the file the person
    * chose and answers with the address of the uploaded picture (Cloudinary's `secure_url`, for
    * example), and an Image block showing it is added. The editor keeps no keys and no files, only
-   * that address.
+   * that address. With `addUploadedImage: false` no block is added: the host adds the picture to
+   * `images` and the person places it from the panel.
    */
   config?: {
     components?: Registry;
     renderers?: Readonly<Record<string, Renderer>>;
     uploadImage?: UploadImage;
+    /** Whether an upload from the Images panel adds an Image block. `true` when not given. */
+    addUploadedImage?: boolean;
     /**
      * What a button can do. With any, a button's properties get an Action field to choose from them
      * and a field for each value the action asks for; without, a button has only its link. The page

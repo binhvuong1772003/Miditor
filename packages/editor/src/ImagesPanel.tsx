@@ -11,7 +11,9 @@ export interface ImagesPanelProps {
   /** Blocks cannot be added from this screen (the phone), so adding a picture is off. */
   disabled: boolean;
   /** The host can upload a picture: a button adds a picture block from a file. */
-  upload?: { busy: boolean; error: string | null; onChoose: () => void } | undefined;
+  upload?:
+    | { disabled: boolean; busy: boolean; error: string | null; onChoose: () => void }
+    | undefined;
   /** The pictures of the host's library. Pressing one adds it to the page. */
   images: readonly LibraryImage[];
   onAdd: (image: LibraryImage) => void;
@@ -69,8 +71,8 @@ export function ImagesPanel({ disabled, upload, images, onAdd, onDragStart, wasD
           <button
             type="button"
             className={styles.upload}
-            disabled={disabled || upload.busy}
-            title={disabled ? t("images.disabled") : undefined}
+            disabled={upload.disabled || upload.busy}
+            title={upload.disabled ? t("images.disabled") : undefined}
             onClick={upload.onChoose}
           >
             <Icon name="img" size={16} />

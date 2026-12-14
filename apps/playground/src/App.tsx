@@ -310,6 +310,10 @@ function Playground({
       components,
       renderers,
       ...(noUpload ? {} : { uploadImage }),
+      // `?keepupload`: an upload only joins the library, the person places it.
+      ...(new URLSearchParams(window.location.search).has("keepupload")
+        ? { addUploadedImage: false }
+        : {}),
       actions,
       fonts,
       images: [...uploaded, ...seedImages],
