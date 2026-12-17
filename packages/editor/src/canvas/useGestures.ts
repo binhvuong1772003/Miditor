@@ -18,6 +18,7 @@ import {
 import { useRef, useState } from "react";
 import { type Gap, gapsAround } from "../gaps";
 import { centreOf, rectAt, turnGroup } from "../group-math";
+import { ancestorIds } from "../layer-tree";
 import { drawnBox, freezeRoot } from "../phone-freeze";
 import type { useDocumentCommands } from "../store";
 import { onWindows } from "./client-rect";
@@ -200,18 +201,18 @@ export function useGestures({
     // on the screen, `zoom` times the page's px, in the frame of the page, which the zoom does not scale, the same.
     const x = g.screen.left + g.screen.width / 2 + dist.x * unit;
     const y = g.screen.top + g.screen.height / 2 + dist.y * unit;
-    // Without nesting, a block stays in its parent while its middle is over it, and else goes to the page.
-    if (!nestOnDrop && !toPage) {
-      const inside = from.getBoundingClientRect();
-      if (x >= inside.left && x <= inside.right && y >= inside.top && y <= inside.bottom)
-        return undefined;
-    }
-    const pageOnly = toPage || !nestOnDrop;
+    // Without nesting, a block only goes out: to a block it is already inside, or the page. The nearest one
+    // under its middle takes it, so it does not jump past a box that still holds it.
+    const around = nestOnDrop
+      ? undefined
+      : new Set([data.root.id, ...ancestorIds(data.root, g.before.id)]);
     // Topmost first, so the deepest block under the pointer is met before the ones around it.
     // `toPage` skips the boxes: only the page takes it, to get a block out of the box it is in.
     const found = firstAccepting(
       block.ownerDocument.elementsFromPoint(x, y),
-      (id) => (!pageOnly || id === data.root.id) && canMove(registry, data.root, g.before.id, id),
+      (id) =>
+        (toPage ? id === data.root.id : (around?.has(id) ?? true)) &&
+        canMove(registry, data.root, g.before.id, id),
     );
     const hit = found?.element;
     const id = found?.id;

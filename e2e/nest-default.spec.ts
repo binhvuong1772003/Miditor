@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { addFromBlocks, boxOf, openEditor, storedPage, surface } from "./helpers";
+import { addFromBlocks, addTwoTexts, boxOf, openEditor, storedPage, surface } from "./helpers";
 
 // Without `nestOnDrop`, what is dragged or pasted over a box stays out of it.
 const REST = 400;
@@ -94,4 +94,56 @@ test("a block already in a box stays in it while moved inside, and leaves for th
   await page.mouse.up();
   await expect(inside).toHaveCount(0);
   await expect(surface(page).locator('[data-miditor-id="n1"]')).toHaveCount(1);
+});
+
+test("a block dragged out of a group that is in a box stays in the box", async ({ page }) => {
+  await openEditor(page);
+  await addTwoTexts(page);
+  const stored = await storedPage(page, (now) => now.root.children.length >= 4);
+  // A big box holding a group of the two texts.
+  const at = (x: number, y: number, w: number, h: number) => ({
+    position: {
+      mode: "free",
+      x: { anchor: "start", offset: x },
+      y: { anchor: "start", offset: y },
+    },
+    size: { w: { kind: "px", v: w }, h: { kind: "px", v: h } },
+  });
+  const [sample, , first, second] = stored.root.children;
+  const group = {
+    id: "g1",
+    type: "Group",
+    props: { name: "" },
+    styles: {},
+    ...at(40, 40, 240, 140),
+    children: [
+      { ...first, ...at(0, 0, 240, 60) },
+      { ...second, ...at(0, 80, 240, 60) },
+    ],
+  };
+  const root = {
+    ...stored.root,
+    children: [{ ...sample, ...at(100, 100, 600, 400), children: [group] }],
+  };
+  await page.evaluate(
+    (text) => localStorage.setItem("miditor-playground-page", text),
+    JSON.stringify({ ...stored, root }),
+  );
+  await page.goto(`/?${process.env.E2E_INLINE ? "inline" : ""}`);
+  const inBox = surface(page).locator('[data-miditor-id="sample"] [data-miditor-id="n2"]');
+  await expect(inBox).toHaveCount(1);
+
+  // Into the box, into the group: a double click goes one level down.
+  const n2 = middle(await boxOf(page, "n2"));
+  await page.mouse.dblclick(n2.x, n2.y);
+  await page.waitForTimeout(REST);
+  await page.mouse.dblclick(n2.x, n2.y);
+
+  // Below the group, still over the box, dropped at once.
+  await page.mouse.move(n2.x, n2.y);
+  await page.mouse.down();
+  await page.mouse.move(n2.x, n2.y + 150, { steps: 10 });
+  await page.mouse.up();
+  await expect(inBox).toHaveCount(1);
+  expect((await boxOf(page, "n2")).y + 30).toBeCloseTo(n2.y + 150, -1);
 });
