@@ -116,6 +116,7 @@ test("a block dragged out of a group that is in a box stays in the box", async (
     props: { name: "" },
     styles: {},
     ...at(40, 40, 240, 140),
+    rotation: 0,
     children: [
       { ...first, ...at(0, 0, 240, 60) },
       { ...second, ...at(0, 80, 240, 60) },
