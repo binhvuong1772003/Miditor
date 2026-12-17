@@ -1163,6 +1163,7 @@ function EditorBody({
       onDrop: dropFromLibrary,
       onApplyTheme: documents.putTheme,
       onMoveLayer: moveLayer,
+      onUngroupLayer: () => run("block.ungroup"),
       dropSurface: workspace,
     },
     end: {

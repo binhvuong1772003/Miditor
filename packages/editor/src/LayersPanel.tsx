@@ -38,6 +38,8 @@ export interface LayersPanelProps {
   onMove?: ((id: string, parentId: string, index: number) => void) | undefined;
   /** Rows are not dragged: on the phone screen, or when the editor is read only. */
   disabled?: boolean | undefined;
+  /** Take apart the selected block, a group. Without it, or for another block, there is no button. */
+  onUngroup?: (() => void) | undefined;
 }
 
 /** What a line of the list is, which a hook of its own needs a component for. */
@@ -55,6 +57,7 @@ interface LayerItemProps {
   onHover: (id: string | null) => void;
   onSelect: LayersPanelProps["onSelect"];
   toggle: (id: string) => void;
+  onUngroup?: (() => void) | undefined;
 }
 
 /** What a line needs to be dragged: the refs of dnd-kit, and whether it is the one lifted. */
@@ -76,6 +79,7 @@ function LayerView({
   onHover,
   onSelect,
   toggle,
+  onUngroup,
   drag,
 }: Omit<LayerItemProps, "disabled"> & { drag?: DragParts | undefined }) {
   const t = useT();
@@ -118,6 +122,11 @@ function LayerView({
         <span className={styles.name}>{name}</span>
         {snippet && <span className={styles.snippet}>{snippet}</span>}
       </button>
+      {onUngroup && (
+        <button type="button" className={styles.ungroup} onClick={onUngroup}>
+          {t("quick.ungroup")}
+        </button>
+      )}
       {drag && (
         <button
           type="button"
@@ -214,6 +223,7 @@ export function LayersPanel({
   onHover,
   onMove,
   disabled = false,
+  onUngroup,
 }: LayersPanelProps) {
   useRenders("layers");
   const t = useT();
@@ -365,6 +375,10 @@ export function LayersPanel({
               onHover,
               onSelect,
               toggle,
+              onUngroup:
+                !disabled && node.type === "Group" && node.id === selectedId && picked.length === 0
+                  ? onUngroup
+                  : undefined,
             };
             return dragDisabled ? (
               <LayerView key={node.id} {...line} />

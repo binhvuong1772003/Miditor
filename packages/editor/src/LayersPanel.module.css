@@ -171,3 +171,20 @@ span.fold {
     outline: 2px solid Highlight;
   }
 }
+
+.ungroup {
+  appearance: none;
+  flex: none;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--_muted);
+  background: none;
+  border: 0;
+  padding: 0.25rem 0.375rem;
+  cursor: pointer;
+}
+
+.ungroup:hover {
+  color: inherit;
+  text-decoration: underline;
+}
