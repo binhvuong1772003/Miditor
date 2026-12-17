@@ -18,6 +18,8 @@ import { ancestorIds, type LayerRow, layerRows } from "./layer-tree";
 import { layerName } from "./layers";
 import fieldStyles from "./PropertiesPanel.module.css";
 import { useRenders } from "./perf";
+import { usePermissions } from "./permissions-context";
+import { allowed } from "./store/permissions";
 
 export interface LayersPanelProps {
   root: TreeNode;
@@ -287,6 +289,7 @@ export function LayersPanel({
 }: LayersPanelProps) {
   useRenders("layers");
   const t = useT();
+  const permissions = usePermissions();
   const [shut, setShut] = useState<ReadonlySet<string>>(new Set());
   const list = useRef<HTMLUListElement>(null);
   const rows = layerRows(root, shut);
@@ -334,7 +337,8 @@ export function LayersPanel({
   const renameParts = (node: TreeNode) => {
     const def = Object.hasOwn(registry, node.type) ? registry[node.type] : undefined;
     const prop = def?.nameProp;
-    if (disabled || !onRename || prop === undefined) return {};
+    if (disabled || !onRename || prop === undefined || !allowed(permissions?.canEdit, node))
+      return {};
     const held = node.props[prop];
     const value = typeof held === "string" ? held : "";
     const field = def?.fields[prop];
@@ -458,7 +462,11 @@ export function LayersPanel({
               onSelect,
               toggle,
               onUngroup:
-                !disabled && node.type === "Group" && node.id === selectedId && picked.length === 0
+                !disabled &&
+                node.type === "Group" &&
+                node.id === selectedId &&
+                picked.length === 0 &&
+                allowed(permissions?.canDelete, node)
                   ? onUngroup
                   : undefined,
               ...renameParts(node),

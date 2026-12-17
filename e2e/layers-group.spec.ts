@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { addTwoTexts, openEditor, openTool, pressBlock, surface } from "./helpers";
+import { addTwoTexts, openEditor, openTool, pressBlock, storedPage, surface } from "./helpers";
 
 // A group can be taken apart and named from its row in the Layers tool.
 const groups = (page: Page) => surface(page).locator('[data-miditor-type="Group"]');
@@ -44,4 +44,15 @@ test("Escape leaves the name as it was, and keys typed in it do not touch the bl
   await expect(layers(page).getByRole("textbox")).toHaveCount(0);
   await expect(layers(page).getByRole("button", { name: "Group", exact: true })).toBeVisible();
   await expect(groups(page)).toHaveCount(1);
+});
+
+test("a viewer gets no button to take a group apart and cannot rename it", async ({ page }) => {
+  await storedPage(page, (stored) => JSON.stringify(stored.root).includes('"Group"'));
+  await page.goto(`/?readonly${process.env.E2E_INLINE ? "&inline" : ""}`);
+  await openTool(page, "Layers");
+  const row = layers(page).getByRole("button", { name: "Group", exact: true });
+  await row.click();
+  await expect(layers(page).getByRole("button", { name: "Ungroup" })).toHaveCount(0);
+  await row.dblclick();
+  await expect(layers(page).getByRole("textbox")).toHaveCount(0);
 });

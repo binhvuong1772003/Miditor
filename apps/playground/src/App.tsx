@@ -306,6 +306,8 @@ function Playground({
     metadata,
     // `?nest`: a block dragged or pasted over a box goes into it.
     ...(new URLSearchParams(window.location.search).has("nest") ? { nestOnDrop: true } : {}),
+    // `?readonly`: the stored page for someone who may change nothing.
+    ...(new URLSearchParams(window.location.search).has("readonly") ? { permissions: viewer } : {}),
     // The page is drawn in a frame of its own; `?inline` (or `VITE_INLINE=1` when the server starts) draws it in place.
     ...(inline() ? { canvas: "inline" as const } : {}),
     config: {
