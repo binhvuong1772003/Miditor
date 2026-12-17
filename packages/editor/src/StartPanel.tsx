@@ -48,6 +48,7 @@ export interface StartPanelProps {
   /** A row of the Layers tool was dragged: block `id` goes into `parentId` at `index`. */
   onMoveLayer: (id: string, parentId: string, index: number) => void;
   onUngroupLayer?: (() => void) | undefined;
+  onRenameLayer?: ((id: string, prop: string, name: string) => void) | undefined;
   dropSurface?: Element | null | undefined;
 }
 
@@ -56,7 +57,8 @@ export function LayersTool({
   registry,
   onMoveLayer,
   onUngroupLayer,
-}: Pick<StartPanelProps, "registry" | "onMoveLayer" | "onUngroupLayer">) {
+  onRenameLayer,
+}: Pick<StartPanelProps, "registry" | "onMoveLayer" | "onUngroupLayer" | "onRenameLayer">) {
   const selecting = useSelectionCommands();
   const onPhone = useEditorState((state) => state.frame === "phone");
   const data = useEditorState((state) => state.history.present);
@@ -93,6 +95,7 @@ export function LayersTool({
       onHover={selecting.setHover}
       onMove={onMoveLayer}
       onUngroup={onUngroupLayer}
+      onRename={onRenameLayer}
       disabled={onPhone}
     />
   );
@@ -286,7 +289,7 @@ function ToolContent({ tool, ...props }: StartPanelProps & { tool: Tool }) {
     return <HostToolContent tool={host} onDragMove={props.onDragMove} onDrop={props.onDrop} dropSurface={props.dropSurface} />;
   }
   if (tool === "layers")
-    return <LayersTool registry={props.registry} onMoveLayer={props.onMoveLayer} onUngroupLayer={props.onUngroupLayer} />;
+    return <LayersTool registry={props.registry} onMoveLayer={props.onMoveLayer} onUngroupLayer={props.onUngroupLayer} onRenameLayer={props.onRenameLayer} />;
   if (tool === "images") return <ImagesTool config={props.config} onAddBlock={props.onAddBlock} onDragMove={props.onDragMove} onDrop={props.onDrop} dropSurface={props.dropSurface} />;
   if (tool === "themes") {
     return <ThemesTool config={props.config} onApplyTheme={props.onApplyTheme} />;

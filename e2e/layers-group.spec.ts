@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { addTwoTexts, openEditor, openTool, pressBlock, surface } from "./helpers";
 
-// A group can be taken apart from its row in the Layers tool.
+// A group can be taken apart and named from its row in the Layers tool.
 const groups = (page: Page) => surface(page).locator('[data-miditor-type="Group"]');
 const layers = (page: Page) => page.getByRole("list", { name: "Layers" });
 
@@ -19,4 +19,29 @@ test("the selected group row has a button that takes the group apart", async ({ 
   await layers(page).getByRole("button", { name: "Ungroup" }).click();
   await expect(groups(page)).toHaveCount(0);
   await expect(surface(page).locator('[data-miditor-id="n1"]')).toHaveCount(1);
+});
+
+test("a double click on a row names the group, and Undo takes the name back", async ({ page }) => {
+  await layers(page).getByRole("button", { name: "Group", exact: true }).dblclick();
+  const input = layers(page).getByRole("textbox");
+  await input.fill("Corner flowers");
+  await input.press("Enter");
+  await expect(
+    layers(page).getByRole("button", { name: "Corner flowers", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(layers(page).getByRole("button", { name: "Group", exact: true })).toBeVisible();
+});
+
+test("Escape leaves the name as it was, and keys typed in it do not touch the block", async ({
+  page,
+}) => {
+  await layers(page).getByRole("button", { name: "Group", exact: true }).dblclick();
+  const input = layers(page).getByRole("textbox");
+  await input.fill("ab");
+  await input.press("Backspace");
+  await input.press("Escape");
+  await expect(layers(page).getByRole("textbox")).toHaveCount(0);
+  await expect(layers(page).getByRole("button", { name: "Group", exact: true })).toBeVisible();
+  await expect(groups(page)).toHaveCount(1);
 });

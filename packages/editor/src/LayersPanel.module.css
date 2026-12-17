@@ -172,6 +172,17 @@ span.fold {
   }
 }
 
+.rename {
+  flex: 1;
+  min-inline-size: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--_focus);
+  border-radius: var(--_radius);
+  padding: 0.25rem 0.5rem;
+}
+
 .ungroup {
   appearance: none;
   flex: none;

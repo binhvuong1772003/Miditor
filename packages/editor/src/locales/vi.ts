@@ -360,6 +360,7 @@ export const vi: Messages = {
   "colour.theme": "Chủ đề",
   "rail.layers": "Lớp",
   "layers.label": "Lớp",
+  "layers.rename": "Tên của {name}",
   "layers.empty": "Chưa có khối nào trên trang.",
   "layers.hint": "Bấm một khối để chọn. Giữ Shift để thêm các khối cùng cấp.",
   "layers.open": "Mở {name}",

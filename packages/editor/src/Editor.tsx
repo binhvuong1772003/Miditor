@@ -1164,6 +1164,8 @@ function EditorBody({
       onApplyTheme: documents.putTheme,
       onMoveLayer: moveLayer,
       onUngroupLayer: () => run("block.ungroup"),
+      onRenameLayer: (id: string, name: string, value: string) =>
+        documents.commitPatch(id, { key: "prop", name, value }),
       dropSurface: workspace,
     },
     end: {

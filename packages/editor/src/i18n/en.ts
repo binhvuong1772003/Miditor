@@ -366,6 +366,7 @@ export const en = {
   "colour.theme": "Theme",
   "rail.layers": "Layers",
   "layers.label": "Layers",
+  "layers.rename": "Name of {name}",
   "layers.empty": "No blocks on the page yet.",
   "layers.hint": "Press a block to select it. Shift adds blocks from the same level.",
   "layers.open": "Open {name}",

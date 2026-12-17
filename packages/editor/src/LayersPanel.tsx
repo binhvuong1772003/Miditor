@@ -40,6 +40,8 @@ export interface LayersPanelProps {
   disabled?: boolean | undefined;
   /** Take apart the selected block, a group. Without it, or for another block, there is no button. */
   onUngroup?: (() => void) | undefined;
+  /** Give a block the words its `nameProp` holds. Without it, or for a kind with no `nameProp`, no row is renamed. */
+  onRename?: ((id: string, prop: string, name: string) => void) | undefined;
 }
 
 /** What a line of the list is, which a hook of its own needs a component for. */
@@ -58,6 +60,51 @@ interface LayerItemProps {
   onSelect: LayersPanelProps["onSelect"];
   toggle: (id: string) => void;
   onUngroup?: (() => void) | undefined;
+  /** Start typing the name of this block; only for a block that can be named. */
+  onStartRename?: (() => void) | undefined;
+  /** Set while the name is being typed: what it holds now, and what to do with what was typed (`null` to leave it). */
+  renaming?:
+    | { value: string; maxLength?: number | undefined; done: (name: string | null) => void }
+    | undefined;
+}
+
+/**
+ * The box a name is typed in. Enter or leaving it keeps the words, Escape does not. Its keys stay in it: they
+ * are not the list's, the drag's or the editor's.
+ */
+function NameInput({
+  label,
+  value,
+  maxLength,
+  done,
+}: { label: string } & NonNullable<LayerItemProps["renaming"]>) {
+  const input = useRef<HTMLInputElement>(null);
+  // Enter and Escape take the box away, which blurs it: only the first of the two answers.
+  const answered = useRef(false);
+  const answer = (name: string | null) => {
+    if (answered.current) return;
+    answered.current = true;
+    done(name);
+  };
+  useEffect(() => {
+    input.current?.select();
+    input.current?.focus();
+  }, []);
+  return (
+    <input
+      ref={input}
+      className={styles.rename}
+      aria-label={label}
+      defaultValue={value}
+      maxLength={maxLength}
+      onBlur={(event) => answer(event.currentTarget.value)}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === "Enter") answer(event.currentTarget.value);
+        else if (event.key === "Escape") answer(null);
+      }}
+    />
+  );
 }
 
 /** What a line needs to be dragged: the refs of dnd-kit, and whether it is the one lifted. */
@@ -80,6 +127,8 @@ function LayerView({
   onSelect,
   toggle,
   onUngroup,
+  onStartRename,
+  renaming,
   drag,
 }: Omit<LayerItemProps, "disabled"> & { drag?: DragParts | undefined }) {
   const t = useT();
@@ -109,19 +158,29 @@ function LayerView({
       ) : (
         <span className={styles.fold} aria-hidden="true" />
       )}
-      <button
-        type="button"
-        className={styles.line}
-        data-layer={node.id}
-        aria-pressed={selected}
-        onClick={(event) =>
-          onSelect(node.id, parentId, event.shiftKey || event.ctrlKey || event.metaKey)
-        }
-      >
-        <Icon name={icon} size={14} />
-        <span className={styles.name}>{name}</span>
-        {snippet && <span className={styles.snippet}>{snippet}</span>}
-      </button>
+      {renaming ? (
+        <NameInput label={t("layers.rename", { name })} {...renaming} />
+      ) : (
+        <button
+          type="button"
+          className={styles.line}
+          data-layer={node.id}
+          aria-pressed={selected}
+          onDoubleClick={onStartRename}
+          onKeyDown={(event) => {
+            if (event.key !== "F2" || !onStartRename) return;
+            event.preventDefault();
+            onStartRename();
+          }}
+          onClick={(event) =>
+            onSelect(node.id, parentId, event.shiftKey || event.ctrlKey || event.metaKey)
+          }
+        >
+          <Icon name={icon} size={14} />
+          <span className={styles.name}>{name}</span>
+          {snippet && <span className={styles.snippet}>{snippet}</span>}
+        </button>
+      )}
       {onUngroup && (
         <button type="button" className={styles.ungroup} onClick={onUngroup}>
           {t("quick.ungroup")}
@@ -224,6 +283,7 @@ export function LayersPanel({
   onMove,
   disabled = false,
   onUngroup,
+  onRename,
 }: LayersPanelProps) {
   useRenders("layers");
   const t = useT();
@@ -237,6 +297,7 @@ export function LayersPanel({
   // and the arrows nudge the block that is selected.
   const [lifted, setLifted] = useState(false);
   const dragDisabled = disabled || !onMove;
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   // dnd-kit reads the options of its plugins once, when it is made, so they read what is current from here.
   const latest = useRef({ root, registry, t });
   latest.current = { root, registry, t };
@@ -268,6 +329,27 @@ export function LayersPanel({
       if (!next.delete(id)) next.add(id);
       return next;
     });
+
+  // What a line of a block that can be named needs to start, and to hold, the typing of its name.
+  const renameParts = (node: TreeNode) => {
+    const def = Object.hasOwn(registry, node.type) ? registry[node.type] : undefined;
+    const prop = def?.nameProp;
+    if (disabled || !onRename || prop === undefined) return {};
+    const held = node.props[prop];
+    const value = typeof held === "string" ? held : "";
+    const field = def?.fields[prop];
+    const done = (name: string | null) => {
+      setRenamingId(null);
+      if (name !== null && name.trim() !== value) onRename(node.id, prop, name.trim());
+    };
+    return {
+      onStartRename: () => setRenamingId(node.id),
+      renaming:
+        renamingId === node.id
+          ? { value, maxLength: field?.type === "text" ? field.maxLength : undefined, done }
+          : undefined,
+    };
+  };
 
   if (rows.length === 0) {
     return (
@@ -379,6 +461,7 @@ export function LayersPanel({
                 !disabled && node.type === "Group" && node.id === selectedId && picked.length === 0
                   ? onUngroup
                   : undefined,
+              ...renameParts(node),
             };
             return dragDisabled ? (
               <LayerView key={node.id} {...line} />
