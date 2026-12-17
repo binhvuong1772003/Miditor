@@ -192,6 +192,8 @@ test.describe("saving with a change that is still being typed", () => {
 });
 
 test.describe("dragging a block out of the library onto the page", () => {
+  test.beforeEach(async ({ page }) => openEditor(page, "&nest"));
+
   test("drops a new block where the pointer is let go", async ({ page }) => {
     const before = await blocks(page).count();
     const tile = page.getByRole("button", { name: "Text", exact: true }).first();

@@ -10,7 +10,8 @@ import {
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
-  await openEditor(page);
+  // Nesting on: several tests here drop a block into a box.
+  await openEditor(page, "&nest");
 });
 
 test("several selected blocks move together by the same distance", async ({ page }) => {

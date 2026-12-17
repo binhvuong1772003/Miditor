@@ -50,6 +50,8 @@ export interface GesturesInput {
   hoverId: string | null;
   onPhone: boolean;
   documents: ReturnType<typeof useDocumentCommands>;
+  /** Whether a block dragged over a block that can hold it goes into it (`EditorProps.nestOnDrop`). */
+  nestOnDrop: boolean;
 }
 
 /**
@@ -71,6 +73,7 @@ export function useGestures({
   onPhone,
   documents,
   drop,
+  nestOnDrop,
 }: GesturesInput) {
   // A drag of the selected blocks is on, from the press to the release.
   const [dragging, setDragging] = useState(false);
@@ -197,11 +200,18 @@ export function useGestures({
     // on the screen, `zoom` times the page's px, in the frame of the page, which the zoom does not scale, the same.
     const x = g.screen.left + g.screen.width / 2 + dist.x * unit;
     const y = g.screen.top + g.screen.height / 2 + dist.y * unit;
+    // Without nesting, a block stays in its parent while its middle is over it, and else goes to the page.
+    if (!nestOnDrop && !toPage) {
+      const inside = from.getBoundingClientRect();
+      if (x >= inside.left && x <= inside.right && y >= inside.top && y <= inside.bottom)
+        return undefined;
+    }
+    const pageOnly = toPage || !nestOnDrop;
     // Topmost first, so the deepest block under the pointer is met before the ones around it.
     // `toPage` skips the boxes: only the page takes it, to get a block out of the box it is in.
     const found = firstAccepting(
       block.ownerDocument.elementsFromPoint(x, y),
-      (id) => (!toPage || id === data.root.id) && canMove(registry, data.root, g.before.id, id),
+      (id) => (!pageOnly || id === data.root.id) && canMove(registry, data.root, g.before.id, id),
     );
     const hit = found?.element;
     const id = found?.id;
@@ -329,13 +339,20 @@ export function useGestures({
     });
   };
 
-  const endDrag = (dist: { x: number; y: number }, input?: { altKey: boolean }, screenBounds?: DOMRect) => {
+  const endDrag = (
+    dist: { x: number; y: number },
+    input?: { altKey: boolean },
+    screenBounds?: DOMRect,
+  ) => {
     const page = workspace && elementOf(workspace, data.root.id)?.getBoundingClientRect();
     const outsidePage =
       !onPhone &&
       screenBounds &&
       page &&
-      (screenBounds.right <= page.left || screenBounds.left >= page.right || screenBounds.bottom <= page.top || screenBounds.top >= page.bottom);
+      (screenBounds.right <= page.left ||
+        screenBounds.left >= page.right ||
+        screenBounds.bottom <= page.top ||
+        screenBounds.top >= page.bottom);
     if (outsidePage) {
       // The full dragged selection has left the page; delete it as one undoable editor action.
       groupGesture.current = null;

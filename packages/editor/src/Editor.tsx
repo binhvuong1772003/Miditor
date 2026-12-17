@@ -176,6 +176,13 @@ export interface EditorProps {
    */
   canvas?: "inline" | "iframe";
   /**
+   * Whether a block dragged over a block that can hold it (on the canvas or from the library), or
+   * pasted with the pointer over one, goes into it. Off by default: it lands on the page, and only
+   * the Layers list and grouping put one block into another. A block already inside another stays
+   * in it while moved within it, and goes to the page when dropped outside.
+   */
+  nestOnDrop?: boolean;
+  /**
    * How the host is storing the page, for the header to say so: "saved", "unsaved", "saving" or
    * "error". Without it the header follows the Save button (and shows nothing when there is none).
    * A change that is still waiting for its delayed `onChange` shows as unsaved, whatever this says,
@@ -481,6 +488,7 @@ function EditorBody({
   onChangeDebounce,
   metadata,
   canvas = "iframe",
+  nestOnDrop = false,
   status,
   onSave,
   headerActions,
@@ -702,7 +710,7 @@ function EditorBody({
       elementsAtClient(surface ?? document, point.x, point.y).filter((element) =>
         scope.contains(element),
       ),
-      (id) => canInsert(registry, data.root, id, probe),
+      (id) => (nestOnDrop || id === data.root.id) && canInsert(registry, data.root, id, probe),
     );
   };
 
@@ -1026,6 +1034,7 @@ function EditorBody({
         scope.contains(element),
       ),
       (id, element) =>
+        nestOnDrop &&
         id !== data.root.id &&
         turnOf(data.root, id, frame) === 0 &&
         fitsInside(nodes, { w: element.clientWidth, h: element.clientHeight }) &&
@@ -1177,6 +1186,7 @@ function EditorBody({
         renderers={config?.renderers}
         metadata={metadata}
         inFrame={canvas === "iframe"}
+        nestOnDrop={nestOnDrop}
         addBlockOf={addBlockOf}
         editorRoot={editorRoot}
         workspace={workspace}

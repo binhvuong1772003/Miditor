@@ -13,7 +13,7 @@ for (const zoomOuts of [0, 1, 2]) {
       Boolean(process.env.E2E_INLINE) && zoomOuts === 2,
       "a few px off at 50% when drawn in place",
     );
-    await openEditor(page);
+    await openEditor(page, "&nest");
     for (let i = 0; i < zoomOuts; i++) await page.getByRole("button", { name: "Zoom out" }).click();
     await addFromBlocks(page, "Text");
     const target = await boxOf(page, "sample");
@@ -40,7 +40,7 @@ for (const zoomOuts of [0, 2]) {
   test(`a block moved from one box into another stays where it was let go, with the canvas zoomed out ${zoomOuts} times`, async ({
     page,
   }) => {
-    await openEditor(page);
+    await openEditor(page, "&nest");
     for (let i = 0; i < zoomOuts; i++) await page.getByRole("button", { name: "Zoom out" }).click();
     await addFromBlocks(page, "Text");
     const dragInto = async (

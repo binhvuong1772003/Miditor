@@ -89,6 +89,8 @@ export interface CanvasViewProps {
   gesturing: MutableRefObject<(() => boolean) | null>;
   /** Which block a drag, from the library or on the page, would go into. */
   drop: DropCommit;
+  /** Whether a block dragged over a block that can hold it goes into it (`EditorProps.nestOnDrop`). */
+  nestOnDrop: boolean;
   /** Other people on the page, whose selected blocks are outlined. */
   peers?: readonly Peer[] | undefined;
 }
@@ -104,6 +106,7 @@ export function CanvasView({
   renderers,
   metadata,
   inFrame,
+  nestOnDrop,
   addBlockOf,
   editorRoot,
   workspace,
@@ -237,6 +240,7 @@ export function CanvasView({
     onPhone,
     documents,
     drop,
+    nestOnDrop,
   });
 
   // The fields that keep a reference are drawn with the data their source gave; it is never stored.
