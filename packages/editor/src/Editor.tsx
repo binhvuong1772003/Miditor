@@ -176,8 +176,8 @@ export interface EditorProps {
    */
   canvas?: "inline" | "iframe";
   /**
-   * Whether a block dragged over a block that can hold it (on the canvas or from the library), or
-   * pasted with the pointer over one, goes into it. Off by default: it lands on the page, and only
+   * Whether a block dragged over a block that can hold it (on the canvas or from the library), pasted
+   * with the pointer over one, or added while one is selected, goes into it. Off by default: it lands on the page, and only
    * the Layers list and grouping put one block into another. A block already inside another stays
    * in it while moved within it, and goes to the page when dropped outside.
    */
@@ -680,9 +680,8 @@ function EditorBody({
   }, [selectedId, picked.length]);
 
   /**
-   * A new block of the chosen kind, selected. It goes inside the selected block when that kind lets
-   * blocks in, and on the page otherwise, in the middle of whichever it goes into. A pending change
-   * is stored first.
+   * A new block of the chosen kind, selected. It goes on the page, in its middle; with `nestOnDrop` it goes
+   * inside the selected block when that kind lets blocks in. A pending change is stored first.
    */
   const addBlockOf = (kind: string, overrides?: NewNodeOverrides) => {
     if (onPhone) return;
@@ -693,7 +692,13 @@ function EditorBody({
     });
     // The page as it is drawn now, to find its middle down the page.
     const page = workspace ? elementOf(workspace, data.root.id) : null;
-    documents.addBlock({ kind, overrides, inside: sizeOf(block), page: sizeOf(page) });
+    documents.addBlock({
+      kind,
+      overrides,
+      inside: sizeOf(block),
+      page: sizeOf(page),
+      nest: nestOnDrop,
+    });
   };
 
   /**

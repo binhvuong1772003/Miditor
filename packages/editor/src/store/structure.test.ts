@@ -67,7 +67,7 @@ describe("addBlock", () => {
 
   it("puts the block in the selected one when that kind lets blocks in", () => {
     const box = addBlock(START, { kind: "Container", inside: SIZE, page: SIZE }, env);
-    const into = addBlock(box, { kind: "Text", inside: SIZE, page: SIZE }, env);
+    const into = addBlock(box, { kind: "Text", inside: SIZE, page: SIZE, nest: true }, env);
     const containerId = box.selectedId as string;
     expect(parentOf(rootOf(into), into.selectedId as string)?.id).toBe(containerId);
     expect(into.scopeId).toBe(containerId);
@@ -116,11 +116,17 @@ describe("addBlock with what the caller sets on the new block", () => {
     expect(parentOf(rootOf(next), image.id)?.id).toBe("root");
   });
 
+  it("goes on the page with a box selected when nesting is off", () => {
+    const box = addBlock(START, { kind: "Container", inside: SIZE, page: SIZE }, env);
+    const next = addBlock(box, { kind: "Text", inside: SIZE, page: SIZE }, env);
+    expect(parentOf(rootOf(next), next.selectedId as string)?.id).toBe("root");
+  });
+
   it("starts the block inside the selected one with those props, when that one takes blocks", () => {
     const box = addBlock(START, { kind: "Container", inside: SIZE, page: SIZE }, env);
     const into = addBlock(
       box,
-      { kind: "Image", overrides: picture, inside: SIZE, page: SIZE },
+      { kind: "Image", overrides: picture, inside: SIZE, page: SIZE, nest: true },
       env,
     );
     const image = findNode(rootOf(into), into.selectedId as string) as TreeNode;

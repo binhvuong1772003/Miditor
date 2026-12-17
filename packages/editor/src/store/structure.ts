@@ -97,20 +97,27 @@ export function atBottomOfPhone(tree: TreeNode, parentId: string, node: TreeNode
 }
 
 /**
- * A new block of `kind`, selected. It goes inside the selected block when that kind lets blocks in
+ * A new block of `kind`, selected. With `nest`, it goes inside the selected block when that kind lets blocks in
  * (`inside` is the size of the selected block), and on the page otherwise, in the middle of it
  * (`page` is the size of the page as drawn).
  */
 export function addBlock<S extends State>(
   state: S,
-  args: { kind: string; overrides?: NewNodeOverrides | undefined; inside: Size; page: Size },
+  args: {
+    kind: string;
+    overrides?: NewNodeOverrides | undefined;
+    inside: Size;
+    page: Size;
+    /** Whether the selected block takes it (`EditorProps.nestOnDrop`); else it goes on the page. */
+    nest?: boolean | undefined;
+  },
   env: Env,
 ): S {
   if (state.frame === "phone") return state;
   const settled = settle(state, env);
   const root = rootOf(settled);
   const id = newId(root, env);
-  const selected = settled.selectedId ? findNode(root, settled.selectedId) : undefined;
+  const selected = args.nest && settled.selectedId ? findNode(root, settled.selectedId) : undefined;
   const inner = selected
     ? newNode(env.registry, args.kind, id, args.inside, args.overrides)
     : undefined;

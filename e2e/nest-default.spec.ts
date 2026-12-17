@@ -1,5 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
-import { addFromBlocks, addTwoTexts, boxOf, openEditor, storedPage, surface } from "./helpers";
+import {
+  addFromBlocks,
+  addTwoTexts,
+  boxOf,
+  openEditor,
+  pressBlock,
+  storedPage,
+  surface,
+} from "./helpers";
 
 // Without `nestOnDrop`, what is dragged or pasted over a box stays out of it.
 const REST = 400;
@@ -147,4 +155,19 @@ test("a block dragged out of a group that is in a box stays in the box", async (
   await page.mouse.up();
   await expect(inBox).toHaveCount(1);
   expect((await boxOf(page, "n2")).y + 30).toBeCloseTo(n2.y + 150, -1);
+});
+
+test("a card pressed while a box is selected adds the block to the page", async ({ page }) => {
+  await openEditor(page);
+  await pressBlock(page, "sample");
+  await addFromBlocks(page, "Text");
+  await expect(texts(page).filter({ hasText: "Your text" })).toHaveCount(1);
+  await expect(inSample(page)).toHaveCount(0);
+});
+
+test("with nesting on, a card pressed while a box is selected adds into it", async ({ page }) => {
+  await openEditor(page, "&nest");
+  await pressBlock(page, "sample");
+  await addFromBlocks(page, "Text");
+  await expect(inSample(page)).toHaveCount(1);
 });

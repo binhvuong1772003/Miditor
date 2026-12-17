@@ -202,8 +202,8 @@ cannot disagree.
 - **`save()`** stores a pending draft (a colour or value still being picked) first,
   then calls `onSave`. It resolves `true` once `onSave` has settled, and `false` when it could not run:
   no `onSave`, the status is `"saving"`, `onSave` threw, or the editor is gone.
-- **`addBlock(kind, overrides?)`** adds the block where the editor's own add would (inside the selected
-  block if it can hold it, otherwise on the page), selects it and returns its id. It returns `null`
+- **`addBlock(kind, overrides?)`** adds the block where the editor's own add would (on the page; with
+  `nestOnDrop`, inside the selected block if it can hold it), selects it and returns its id. It returns `null`
   when nothing was added: an unknown `kind`, or the phone frame.
 - **After the editor went away**, or before it started, a command does nothing, returns `false` (`null`
   for `addBlock`) and warns once in the console. Keeping `editor` after the part unmounted is safe.
