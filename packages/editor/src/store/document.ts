@@ -4,6 +4,7 @@ import type { Measured } from "../phone-freeze";
 import { change } from "./change";
 import type { EditorStore } from "./create-editor-store";
 import { type Denial, guard, type Intent, type Permissions } from "./permissions";
+import { followOnPhone } from "./phone-place";
 import { afterStep, reconcile } from "./selection";
 import type { DocumentState, Draft, SelectionState } from "./state";
 
@@ -118,7 +119,7 @@ export function edit<S extends DocumentState>(
   env: Env,
   intent?: Intent,
 ): S {
-  const next = make(state.history.present);
+  const next = followOnPhone(state.history.present, make(state.history.present));
   if (refuses(state, next, env, intent, false)) return state;
   const history = commit(state.history, next, env.limit);
   return change(state, { history } as Partial<S>);
@@ -131,7 +132,7 @@ export function editAndEndDraft<S extends DocumentState>(
   env: Env,
   intent?: Intent,
 ): S {
-  const next = make(state.history.present);
+  const next = followOnPhone(state.history.present, make(state.history.present));
   if (refuses(state, next, env, intent, true)) return change(state, { draft: null } as Partial<S>);
   const history = commit(state.history, next, env.limit);
   return change(state, { history, draft: null } as Partial<S>);
@@ -143,7 +144,7 @@ export function editInLastStep<S extends DocumentState>(
   make: (page: PageData) => PageData,
   env: Env,
 ): S {
-  const next = make(state.history.present);
+  const next = followOnPhone(state.history.present, make(state.history.present));
   if (refuses(state, next, env, undefined, false)) return state;
   const history = amend(state.history, next, env.limit);
   return change(state, { history } as Partial<S>);

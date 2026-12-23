@@ -143,13 +143,13 @@ describe("a block added to a page that has places of its own for the phone", () 
     s.structure.addBlock({ kind: "Text", inside: SIZE, page: { w: 960, h: 640 } });
   };
 
-  it("goes under the blocks that are there on the phone, as wide as on the desktop up to the phone", () => {
+  it("goes where it is on the desktop, scaled across, with its own size", () => {
     const s = setup();
     move(s);
     add(s);
     expect(added(s.store.getState()).phone).toEqual({
-      x: { anchor: "start", offset: 16 },
-      y: { anchor: "start", offset: 168 },
+      x: { anchor: "start", offset: 68 },
+      y: { anchor: "start", offset: 290 },
       w: { kind: "px", v: 240 },
       h: { kind: "px", v: 60 },
       rotation: 0,

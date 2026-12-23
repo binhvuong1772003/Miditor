@@ -961,7 +961,8 @@ phone**, the phone draws the page as a flow, not as a shrunk copy of the desktop
 The first change you make to the phone layout (a drag, a resize, a turn, an arrow key, a typed place, Align)
 **places every block where it is drawn** and then makes your change, in one step: one undo goes back to the
 flow. From then on the page is placed by hand for the phone, and a change on the desktop no longer moves the
-phone. A block you add to such a page goes at the bottom of the phone layout.
+phone. A block you add to such a page gets a phone place at the same spot of the same section as on the
+desktop, and follows when you move it there, until you place it on the phone yourself.
 
 **Arrange for phone** (in the panel of the page, on the phone, after a question) takes back every place and
 text size set for the phone, and the phone follows the desktop again. A page with only blocks in the flow, and
