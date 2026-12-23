@@ -105,4 +105,20 @@ describe("a block added to a page placed by hand for the phone", () => {
     const moved = move(byHand, id, 360, 1700);
     expect(phoneRect(moved, id)).toEqual({ x: 10, y: 20, w: 100, h: 80 });
   });
+
+  it("keeps following after the block it lies on is moved", () => {
+    const first = dropped();
+    // Made big enough to hold a second image, which it then places on the phone.
+    const under = change(first.state, first.id, (node) =>
+      withFreeBox(node, box(230, 350, 500, 300)),
+    );
+    const top = dropBlock(
+      under,
+      { kind: "Image", parentId: "root", container: { w: 960, h: 2000 }, at: { x: 590, y: 500 } },
+      env,
+    );
+    const id = top.selectedId as string;
+    const apart = move(top, first.id, 100, 100);
+    expect(phoneRect(move(apart, id, 360, 1700), id).y).toBeGreaterThan(600);
+  });
 });

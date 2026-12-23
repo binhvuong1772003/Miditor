@@ -89,24 +89,40 @@ const sameBox = (a: FreeBox, b: FreeBox) =>
   a.h.v === b.h.v &&
   a.rotation === b.rotation;
 
+const moved = (now: TreeNode, was: TreeNode) =>
+  now !== was &&
+  isFreeNode(now) &&
+  isFreeNode(was) &&
+  !sameBox(boxFor(now, "desktop"), boxFor(was, "desktop"));
+
 /**
- * A block that is still where `withPhonePlace` put it follows when it is moved or sized on the
+ * A block that is still where `withPhonePlace` put it follows when blocks are moved or sized on the
  * desktop. One a person has placed on the phone is somewhere else, and stays there.
  */
 export function followOnPhone(prev: PageData, next: PageData): PageData {
   if (prev === next) return next;
   const old = new Map(prev.root.children.map((child) => [child.id, child]));
+  if (
+    !next.root.children.some((node) => {
+      const was = old.get(node.id);
+      return was !== undefined && "position" in node && moved(node, was);
+    })
+  ) {
+    return next;
+  }
+  // Every follower is placed again, not only the moved ones: the block it lies on may be what moved.
+  // In order, so that a follower is placed on blocks that are already in their new places.
   let root = next.root;
   next.root.children.forEach((node, index) => {
     const was = old.get(node.id);
     // Only a block with a place of its own on the phone, before and after, can be one that follows.
-    if (!was || was === node || !("phone" in was) || !("phone" in node)) return;
+    if (!was || !("phone" in was) || !("phone" in node)) return;
     if (!isFreeNode(node) || !isFreeNode(was) || !node.phone || !was.phone) return;
-    if (!sameBox(node.phone, was.phone)) return;
-    if (sameBox(boxFor(node, "desktop"), boxFor(was, "desktop"))) return;
-    if (!sameBox(was.phone, phonePlace(prev.root, was))) return;
+    if (!sameBox(node.phone, was.phone) || !sameBox(was.phone, phonePlace(prev.root, was))) return;
+    const phone = phonePlace(root, node);
+    if (sameBox(phone, node.phone)) return;
     const children = [...root.children];
-    children[index] = withPhoneBox(node, phonePlace(root, node));
+    children[index] = withPhoneBox(node, phone);
     root = { ...root, children };
   });
   return root === next.root ? next : { ...next, root };
